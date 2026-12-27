@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="nav_touch_size">52dp</dimen>
+    <dimen name="address_bar_height">48dp</dimen>
+    <dimen name="bottom_nav_height">60dp</dimen>
+    <dimen name="top_bar_padding_h">12dp</dimen>
+    <dimen name="top_bar_padding_v">8dp</dimen>
+    <dimen name="card_margin">8dp</dimen>
+    <dimen name="library_horizontal_padding">12dp</dimen>
+    <dimen name="text_title">16sp</dimen>
+    <dimen name="text_subtitle">13sp</dimen>
+    <dimen name="text_body">15sp</dimen>
+</resources>

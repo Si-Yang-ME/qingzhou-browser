@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_new_tab"
+        android:title="@string/action_new_tab" />
+    <item
+        android:id="@+id/action_share"
+        android:title="@string/action_share" />
+    <item
+        android:id="@+id/action_open_external"
+        android:title="@string/action_open_external" />
+    <item
+        android:id="@+id/action_find"
+        android:title="@string/action_find" />
+    <item
+        android:id="@+id/action_desktop"
+        android:checkable="true"
+        android:title="@string/action_desktop_site" />
+    <item
+        android:id="@+id/action_refresh"
+        android:title="@string/action_refresh" />
+    <item
+        android:id="@+id/action_library"
+        android:title="@string/action_library" />
+    <item
+        android:id="@+id/action_settings"
+        android:title="@string/action_settings" />
+    <item
+        android:id="@+id/action_about"
+        android:title="@string/action_about" />
+</menu>

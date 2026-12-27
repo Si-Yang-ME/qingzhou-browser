@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="qz_primary">#8ACEF6</color>
+    <color name="qz_on_primary">#00344C</color>
+    <color name="qz_primary_container">#004C6C</color>
+    <color name="qz_on_primary_container">#C7E7FF</color>
+    <color name="qz_secondary">#B6C9D8</color>
+    <color name="qz_on_secondary">#21323D</color>
+    <color name="qz_secondary_container">#374955</color>
+    <color name="qz_on_secondary_container">#D3E5F3</color>
+    <color name="qz_surface">#101416</color>
+    <color name="qz_on_surface">#DFE3E7</color>
+    <color name="qz_surface_variant">#41484D</color>
+    <color name="qz_on_surface_variant">#C1C7CE</color>
+    <color name="qz_surface_container">#1C2023</color>
+    <color name="qz_surface_container_high">#262B2E</color>
+    <color name="qz_outline">#8B9198</color>
+    <color name="qz_outline_variant">#41484D</color>
+    <color name="qz_error">#FFB4AB</color>
+    <color name="qz_on_error">#690005</color>
+    <color name="qz_window_bg">#101416</color>
+    <color name="qz_scrim">#99000000</color>
+    <color name="ic_launcher_background">#00658F</color>
+</resources>

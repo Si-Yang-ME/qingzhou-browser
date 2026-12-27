@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">轻舟浏览器</string>
+    <string name="app_tagline">轻巧、干净的原生 Android 浏览器</string>
+
+    <string name="home_hint">搜索或输入网址</string>
+    <string name="home_title">轻舟浏览器</string>
+    <string name="home_subtitle">轻巧、干净，专注浏览本身</string>
+
+    <string name="action_back">后退</string>
+    <string name="action_forward">前进</string>
+    <string name="action_home">主页</string>
+    <string name="action_tabs">标签页</string>
+    <string name="action_more">更多</string>
+    <string name="action_library">书签与历史</string>
+    <string name="action_settings">设置</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_share">分享</string>
+    <string name="action_open_external">在外部浏览器打开</string>
+    <string name="action_find">在页面中查找</string>
+    <string name="action_new_tab">新建标签页</string>
+    <string name="action_desktop_site">桌面版网站</string>
+    <string name="action_about">关于</string>
+    <string name="action_retry">重试</string>
+    <string name="action_go">前往</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_clear">清除</string>
+    <string name="action_open">打开</string>
+    <string name="action_open_new_tab">在新标签页打开</string>
+    <string name="action_delete">删除</string>
+    <string name="action_remove_record">移除记录</string>
+    <string name="action_all">全部</string>
+    <string name="action_close">关闭</string>
+    <string name="action_previous">上一个</string>
+    <string name="action_next">下一个</string>
+    <string name="action_panel">侧边栏</string>
+    <string name="choose_file">选择文件</string>
+
+    <string name="bookmark_add">添加到书签</string>
+    <string name="bookmark_remove">取消书签</string>
+    <string name="bookmark_added">已添加到书签</string>
+    <string name="bookmark_removed">已取消书签</string>
+    <string name="bookmark_home_unsupported">主页无需收藏，打开网页后再试</string>
+    <string name="bookmark_already">该页面已在书签中</string>
+
+    <string name="tabs_title">标签页（%1$d）</string>
+    <string name="tabs_new">新建</string>
+    <string name="tabs_close_description">关闭标签页：%1$s</string>
+    <string name="max_tabs_reached">最多同时打开 %1$d 个标签页</string>
+
+    <string name="watch_dialog_title">打开网页</string>
+    <string name="watch_title_description">点击输入网址或搜索</string>
+
+    <string name="find_hint">在页面中查找</string>
+    <string name="find_count">%1$d/%2$d</string>
+    <string name="find_no_result">无结果</string>
+
+    <string name="error_title_offline">无法连接网络</string>
+    <string name="error_desc_offline">请检查 Wi-Fi 或移动数据后重试。</string>
+    <string name="error_title_host">找不到服务器</string>
+    <string name="error_desc_host">请检查网址是否正确，或稍后重试。</string>
+    <string name="error_title_timeout">连接超时</string>
+    <string name="error_desc_timeout">网络似乎不太稳定，请稍后重试。</string>
+    <string name="error_title_ssl">安全连接失败</string>
+    <string name="error_desc_ssl">该网站的安全证书不受信任，已阻止访问以保护你的信息。</string>
+    <string name="error_title_generic">页面无法加载</string>
+    <string name="error_desc_generic">加载时出现问题（%1$s），请稍后重试。</string>
+    <string name="error_ssl_toast">SSL 证书不受信任，已阻止访问</string>
+
+    <string name="toast_no_share_url">当前页面没有可分享的链接</string>
+    <string name="toast_no_app">没有可以处理此操作的应用</string>
+    <string name="toast_no_external_browser">没有找到可用的浏览器</string>
+    <string name="toast_js_permission_denied">为保护隐私，已拒绝网页调用摄像头或麦克风</string>
+    <string name="toast_renderer_recovered">页面渲染进程异常退出，已恢复标签页</string>
+    <string name="toast_url_empty">请输入网址或搜索内容</string>
+    <string name="toast_download_unsupported">仅支持下载 HTTP/HTTPS 链接</string>
+    <string name="toast_download_started">已开始下载：%1$s</string>
+    <string name="toast_download_failed">无法开始下载</string>
+    <string name="toast_download_permission_denied">未授予存储权限，无法保存到“下载”目录</string>
+    <string name="toast_copy">链接已复制</string>
+
+    <string name="library_title">书签与历史</string>
+    <string name="tab_bookmarks">书签</string>
+    <string name="tab_history">历史</string>
+    <string name="tab_downloads">下载</string>
+    <string name="empty_bookmarks_title">还没有书签</string>
+    <string name="empty_bookmarks_desc">浏览网页时点击地址栏右侧的星标即可收藏。</string>
+    <string name="empty_history_title">还没有历史记录</string>
+    <string name="empty_history_desc">访问过的网页会出现在这里。</string>
+    <string name="empty_downloads_title">还没有下载</string>
+    <string name="empty_downloads_desc">在网页中点击下载链接即可开始下载。</string>
+    <string name="download_status_pending">排队中</string>
+    <string name="download_status_running">下载中</string>
+    <string name="download_status_paused">已暂停</string>
+    <string name="download_status_successful">已完成</string>
+    <string name="download_status_failed">下载失败</string>
+    <string name="download_status_unknown">未知状态</string>
+    <string name="download_untitled">下载文件</string>
+    <string name="toast_download_in_progress">文件仍在下载中</string>
+    <string name="toast_download_not_found">找不到已下载的文件</string>
+    <string name="toast_no_app_for_file">没有可以打开此文件的应用</string>
+    <string name="toast_download_record_removed">已移除下载记录</string>
+
+    <string name="settings_title">设置</string>
+    <string name="settings_section_general">通用</string>
+    <string name="settings_search_engine">默认搜索引擎</string>
+    <string name="settings_search_engine_dialog">选择搜索引擎</string>
+    <string name="settings_section_privacy">隐私与安全</string>
+    <string name="settings_history_title">保存浏览历史</string>
+    <string name="settings_history_desc">关闭后不再记录新访问的网页</string>
+    <string name="settings_cookies_title">阻止第三方 Cookie</string>
+    <string name="settings_cookies_desc">减少跨站跟踪，部分网站可能需要重新登录</string>
+    <string name="settings_safe_browsing_title">安全浏览</string>
+    <string name="settings_safe_browsing_desc">对危险网站给出警告（需要系统 WebView 支持）</string>
+    <string name="settings_section_browsing">浏览体验</string>
+    <string name="settings_desktop_title">桌面版网站</string>
+    <string name="settings_desktop_desc">以桌面 User-Agent 请求网页</string>
+    <string name="settings_zoom_title">允许缩放</string>
+    <string name="settings_zoom_desc">使用双指缩放网页</string>
+    <string name="settings_images_title">无图模式</string>
+    <string name="settings_images_desc">不加载网页图片，节省流量</string>
+    <string name="settings_section_data">数据</string>
+    <string name="settings_clear_title">清除浏览数据</string>
+    <string name="settings_clear_desc">清除历史记录、缓存、Cookie 与网站数据</string>
+    <string name="settings_clear_confirm_title">清除浏览数据？</string>
+    <string name="settings_clear_confirm_message">将清除历史记录、缓存、Cookie 与网站数据。书签和下载记录不会受影响。</string>
+    <string name="settings_clear_done">浏览数据已清除</string>
+    <string name="settings_about_title">关于轻舟浏览器</string>
+    <string name="settings_about_desc">版本 %1$s</string>
+    <string name="settings_about_message">轻舟浏览器 %1$s\n\n一个使用 Java 与 Android View 编写的轻量浏览器示例：多标签、书签、历史、下载、页面查找、桌面模式和自适应布局。\n\n网页由系统 Android WebView 渲染；应用不收集、不上传任何个人数据。</string>
+    <string name="settings_made_with">使用 Android View 构建</string>
+
+    <string name="side_bookmarks">书签</string>
+    <string name="side_recent">最近访问</string>
+    <string name="side_empty">暂无内容，去逛逛网页吧</string>
+    <string name="side_all">全部</string>
+
+    <string name="cd_app_icon">轻舟浏览器图标</string>
+    <string name="cd_url_icon">连接状态</string>
+    <string name="cd_favicon">站点图标</string>
+    <string name="cd_search">搜索</string>
+    <string name="cd_site_icon">站点图标</string>
+
+    <string name="search_engine_bing">Bing</string>
+    <string name="search_engine_baidu">百度</string>
+    <string name="search_engine_google">Google</string>
+    <string name="search_engine_duckduckgo">DuckDuckGo</string>
+</resources>

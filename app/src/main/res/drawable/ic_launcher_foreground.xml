@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Soft halo -->
+    <path
+        android:fillColor="#22FFFFFF"
+        android:pathData="M54,22a32,32 0,1 0,0 64a32,32 0,1 0,0 -64z" />
+    <!-- Sails -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M52,31L52,56L34,56Z" />
+    <path
+        android:fillColor="#FFD6EEFF"
+        android:pathData="M57,37L57,56L75,56Z" />
+    <!-- Hull -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M29,60L79,60L67,73L41,73Z" />
+    <!-- Waves -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M27,80C34,75 39,85 46,80C53,75 58,85 65,80C72,75 77,85 83,80"
+        android:strokeColor="#FF9AD7FA"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,87C39,83 43,91 49,87C55,83 59,91 65,87C70,83 74,90 78,87"
+        android:strokeColor="#66FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="3" />
+</vector>

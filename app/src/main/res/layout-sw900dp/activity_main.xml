@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:id="@+id/nav_rail"
+        android:layout_width="80dp"
+        android:layout_height="match_parent"
+        android:background="?attr/colorSurfaceContainer"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            style="@style/Widget.Qingzhou.RailItem"
+            android:contentDescription="@string/action_back"
+            android:src="@drawable/ic_back" />
+
+        <ImageButton
+            android:id="@+id/btn_forward"
+            style="@style/Widget.Qingzhou.RailItem"
+            android:contentDescription="@string/action_forward"
+            android:src="@drawable/ic_forward" />
+
+        <ImageButton
+            android:id="@+id/btn_home"
+            style="@style/Widget.Qingzhou.RailItem"
+            android:contentDescription="@string/action_home"
+            android:src="@drawable/ic_home" />
+
+        <ImageButton
+            android:id="@+id/btn_tabs"
+            style="@style/Widget.Qingzhou.RailItem"
+            android:contentDescription="@string/action_tabs"
+            android:src="@drawable/ic_tabs" />
+
+        <ImageButton
+            android:id="@+id/btn_library"
+            style="@style/Widget.Qingzhou.RailItem"
+            android:contentDescription="@string/action_library"
+            android:src="@drawable/ic_bookmark" />
+
+        <ImageButton
+            android:id="@+id/btn_toggle_panel"
+            style="@style/Widget.Qingzhou.RailItem"
+            android:contentDescription="@string/action_panel"
+            android:src="@drawable/ic_panel" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/btn_settings"
+            style="@style/Widget.Qingzhou.RailItem"
+            android:contentDescription="@string/action_settings"
+            android:src="@drawable/ic_settings" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/top_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorSurface"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/top_bar_padding_h"
+                android:paddingTop="@dimen/top_bar_padding_v"
+                android:paddingEnd="@dimen/top_bar_padding_h"
+                android:paddingBottom="@dimen/top_bar_padding_v">
+
+                <ImageView
+                    android:id="@+id/url_icon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="2dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@string/cd_url_icon"
+                    android:src="@drawable/ic_search"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <EditText
+                    android:id="@+id/url_bar"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/address_bar_height"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_address_bar"
+                    android:hint="@string/home_hint"
+                    android:imeOptions="actionGo|flagNoExtractUi"
+                    android:importantForAutofill="no"
+                    android:inputType="textUri"
+                    android:maxLines="1"
+                    android:paddingStart="16dp"
+                    android:paddingTop="0dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="0dp"
+                    android:singleLine="true"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textColorHint="?attr/colorOnSurfaceVariant"
+                    android:textSize="@dimen/text_body" />
+
+                <ImageButton
+                    android:id="@+id/btn_star"
+                    style="@style/Widget.Qingzhou.TopButton"
+                    android:layout_marginStart="4dp"
+                    android:contentDescription="@string/bookmark_add"
+                    android:src="@drawable/ic_star" />
+
+                <ImageButton
+                    android:id="@+id/btn_more"
+                    style="@style/Widget.Qingzhou.TopButton"
+                    android:contentDescription="@string/action_more"
+                    android:src="@drawable/ic_more" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/progress_bar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:indeterminate="false"
+                android:max="100"
+                android:progressBackgroundTint="@android:color/transparent"
+                android:progressTint="?attr/colorPrimary"
+                android:visibility="invisible" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/web_container"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/colorSurface">
+
+                <include
+                    layout="@layout/view_find_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_gravity="top" />
+
+                <include
+                    layout="@layout/view_error_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/side_panel"
+                android:layout_width="@dimen/side_panel_width"
+                android:layout_height="match_parent"
+                android:background="?attr/colorSurfaceContainer"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="4dp">
+
+                    <TextView
+                        style="@style/Widget.Qingzhou.SectionHeader"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="@string/side_bookmarks" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/side_all"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minWidth="0dp"
+                        android:minHeight="36dp"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:text="@string/side_all" />
+                </LinearLayout>
+
+                <ScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:clipToPadding="false"
+                    android:fillViewport="true"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/side_panel_content"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </ScrollView>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
