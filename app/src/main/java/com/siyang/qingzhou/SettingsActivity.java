@@ -25,6 +25,7 @@ public class SettingsActivity extends AppCompatActivity {
     private Prefs prefs;
     private TextView searchEngineValue;
     private TextView themeValue;
+    private TextView textSizeValue;
     private boolean receiverRegistered;
 
     private final UpdateDownloadReceiver updateReceiver = new UpdateDownloadReceiver();
@@ -56,30 +57,39 @@ public class SettingsActivity extends AppCompatActivity {
 
         searchEngineValue = findViewById(R.id.value_search_engine);
         themeValue = findViewById(R.id.value_theme);
+        textSizeValue = findViewById(R.id.value_text_size);
         TextView versionValue = findViewById(R.id.value_version);
         versionValue.setText(getString(R.string.settings_about_desc, BuildConfig.VERSION_NAME));
         TextView checkUpdateValue = findViewById(R.id.value_check_update);
         checkUpdateValue.setText(getString(R.string.settings_check_update_desc, BuildConfig.VERSION_NAME));
 
-        findViewById(R.id.row_search_engine).setOnClickListener(v -> chooseSearchEngine());
-        findViewById(R.id.row_theme).setOnClickListener(v -> chooseTheme());
-        findViewById(R.id.row_check_update).setOnClickListener(v -> checkForUpdates(true));
-        findViewById(R.id.row_clear_data).setOnClickListener(v -> confirmClearBrowsingData());
-        findViewById(R.id.row_about).setOnClickListener(v -> showAbout());
+        bindClick(R.id.row_search_engine, this::chooseSearchEngine);
+        bindClick(R.id.row_theme, this::chooseTheme);
+        bindClick(R.id.row_text_size, this::chooseTextSize);
+        bindClick(R.id.row_check_update, () -> checkForUpdates(true));
+        bindClick(R.id.row_clear_data, this::confirmClearBrowsingData);
+        bindClick(R.id.row_privacy_report, this::showPrivacyReport);
+        bindClick(R.id.row_about, this::showAbout);
 
         bindSwitch(R.id.switch_history, R.id.row_history, prefs.saveHistory(), prefs::setSaveHistory);
         bindSwitch(R.id.switch_cookies, R.id.row_cookies, prefs.blockThirdPartyCookies(),
                 prefs::setBlockThirdPartyCookies);
         bindSwitch(R.id.switch_safe_browsing, R.id.row_safe_browsing, prefs.safeBrowsing(),
                 prefs::setSafeBrowsing);
+        bindSwitch(R.id.switch_tracker, R.id.row_tracker, prefs.blockTrackers(), prefs::setBlockTrackers);
+        bindSwitch(R.id.switch_https, R.id.row_https, prefs.httpsFirst(), prefs::setHttpsFirst);
+        bindSwitch(R.id.switch_autofill, R.id.row_autofill, prefs.saveFormData(), prefs::setSaveFormData);
         bindSwitch(R.id.switch_desktop, R.id.row_desktop, prefs.desktopMode(), prefs::setDesktopMode);
         bindSwitch(R.id.switch_zoom, R.id.row_zoom, prefs.zoomEnabled(), prefs::setZoomEnabled);
         bindSwitch(R.id.switch_images, R.id.row_images, prefs.blockImages(), prefs::setBlockImages);
+        bindSwitch(R.id.switch_darkening, R.id.row_darkening, prefs.webDarkening(),
+                prefs::setWebDarkening);
         bindSwitch(R.id.switch_auto_update, R.id.row_auto_update, prefs.autoCheckUpdates(),
                 prefs::setAutoCheckUpdates);
 
         updateSearchEngineValue();
         updateThemeValue();
+        updateTextSizeValue();
     }
 
     @Override
@@ -102,20 +112,42 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
+    private void bindClick(int id, Runnable action) {
+        View view = findViewById(id);
+        if (view != null) {
+            view.setOnClickListener(v -> action.run());
+        }
+    }
+
     private void bindSwitch(int switchId, int rowId, boolean initial, SwitchSetter setter) {
         MaterialSwitch toggle = findViewById(switchId);
+        if (toggle == null) {
+            return;
+        }
         toggle.setChecked(initial);
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> setter.set(isChecked));
         View row = findViewById(rowId);
-        row.setOnClickListener(v -> toggle.toggle());
+        if (row != null) {
+            row.setOnClickListener(v -> toggle.toggle());
+        }
     }
 
     private void updateSearchEngineValue() {
-        searchEngineValue.setText(prefs.searchEngine().labelRes());
+        if (searchEngineValue != null) {
+            searchEngineValue.setText(prefs.searchEngine().labelRes());
+        }
     }
 
     private void updateThemeValue() {
-        themeValue.setText(UiUtils.themeLabelRes(prefs.themeMode()));
+        if (themeValue != null) {
+            themeValue.setText(UiUtils.themeLabelRes(prefs.themeMode()));
+        }
+    }
+
+    private void updateTextSizeValue() {
+        if (textSizeValue != null) {
+            textSizeValue.setText(getString(R.string.text_size_label, prefs.textZoomPercent()));
+        }
     }
 
     private void chooseSearchEngine() {
@@ -158,6 +190,28 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
+    private void chooseTextSize() {
+        final int[] options = {50, 75, 100, 125, 150, 175, 200};
+        String[] labels = new String[options.length];
+        int checked = 0;
+        int current = prefs.textZoomPercent();
+        for (int i = 0; i < options.length; i++) {
+            labels[i] = options[i] + "%";
+            if (options[i] == current) {
+                checked = i;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.text_size_dialog)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    prefs.setTextZoomPercent(options[which]);
+                    updateTextSizeValue();
+                    dialog.dismiss();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
     private void checkForUpdates(boolean manual) {
         UpdateChecker.checkAsync((info, networkError) -> {
             if (isFinishing() || isDestroyed()) {
@@ -188,6 +242,15 @@ public class SettingsActivity extends AppCompatActivity {
                 .setNegativeButton(R.string.action_cancel, null)
                 .setPositiveButton(R.string.update_download_title,
                         (dialog, which) -> UpdateInstaller.downloadAndInstall(this, info, prefs))
+                .show();
+    }
+
+    private void showPrivacyReport() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.privacy_report_title)
+                .setMessage(getString(R.string.privacy_report_message,
+                        prefs.blockedRequests(), prefs.httpsUpgrades()))
+                .setPositiveButton(R.string.action_close, null)
                 .show();
     }
 

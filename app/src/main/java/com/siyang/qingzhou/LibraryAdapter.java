@@ -23,6 +23,8 @@ final class LibraryAdapter extends RecyclerView.Adapter<LibraryAdapter.Holder> {
 
         void onDelete(LibraryItem item);
 
+        void onEdit(LibraryItem item);
+
         void onRemoveDownloadRecord(LibraryItem item);
     }
 
@@ -76,7 +78,10 @@ final class LibraryAdapter extends RecyclerView.Adapter<LibraryAdapter.Holder> {
         popup.getMenu().add(0, 1, 0, R.string.action_open);
         if (item.type != LibraryItem.TYPE_DOWNLOAD) {
             popup.getMenu().add(0, 2, 1, R.string.action_open_new_tab);
-            popup.getMenu().add(0, 3, 2, R.string.action_delete);
+            if (item.type == LibraryItem.TYPE_BOOKMARK) {
+                popup.getMenu().add(0, 5, 2, R.string.action_edit);
+            }
+            popup.getMenu().add(0, 3, 3, R.string.action_delete);
         } else {
             popup.getMenu().add(0, 4, 1, R.string.action_remove_record);
         }
@@ -94,6 +99,9 @@ final class LibraryAdapter extends RecyclerView.Adapter<LibraryAdapter.Holder> {
                 case 4:
                     listener.onRemoveDownloadRecord(item);
                     return true;
+                case 5:
+                    listener.onEdit(item);
+                    return true;
                 default:
                     return false;
             }
@@ -107,6 +115,8 @@ final class LibraryAdapter extends RecyclerView.Adapter<LibraryAdapter.Holder> {
                 return R.drawable.ic_history;
             case LibraryItem.TYPE_DOWNLOAD:
                 return R.drawable.ic_download;
+            case LibraryItem.TYPE_READ_LATER:
+                return R.drawable.ic_reader;
             case LibraryItem.TYPE_BOOKMARK:
             default:
                 return R.drawable.ic_bookmark;

@@ -10,7 +10,10 @@ import android.content.IntentFilter;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -23,12 +26,15 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-/** Library screen with three tabs: bookmarks, history and downloads. */
+/** Library screen with bookmarks, history, downloads and the reading list. */
 public class LibraryActivity extends AppCompatActivity implements LibraryAdapter.Listener {
 
     public static final String EXTRA_TAB = "extra_tab";
@@ -38,6 +44,7 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
     public static final String TAB_BOOKMARKS = "bookmarks";
     public static final String TAB_HISTORY = "history";
     public static final String TAB_DOWNLOADS = "downloads";
+    public static final String TAB_READ_LATER = "read_later";
 
     private Prefs prefs;
     private BrowserDatabase database;
@@ -48,7 +55,10 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
     private ImageView emptyIcon;
     private TextView emptyTitle;
     private TextView emptyDesc;
+    private EditText searchInput;
+    private MaterialButton clearHistoryButton;
     private String currentTab = TAB_BOOKMARKS;
+    private String query = "";
     private boolean receiverRegistered;
 
     private final BroadcastReceiver downloadReceiver = new BroadcastReceiver() {
@@ -85,6 +95,8 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
         emptyIcon = findViewById(R.id.empty_icon);
         emptyTitle = findViewById(R.id.empty_title);
         emptyDesc = findViewById(R.id.empty_desc);
+        searchInput = findViewById(R.id.library_search);
+        clearHistoryButton = findViewById(R.id.btn_clear_history);
 
         int widthDp = getResources().getConfiguration().screenWidthDp;
         int spanCount = widthDp >= 900 ? 3 : widthDp >= 600 ? 2 : 1;
@@ -92,14 +104,39 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
         adapter = new LibraryAdapter(this, watch ? R.layout.item_library_watch : R.layout.item_library, this);
         recycler.setAdapter(adapter);
 
+        if (searchInput != null) {
+            searchInput.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    query = s.toString().trim().toLowerCase(Locale.ROOT);
+                    loadData();
+                }
+            });
+        }
+        if (clearHistoryButton != null) {
+            clearHistoryButton.setOnClickListener(v -> confirmClearHistory());
+        }
+
         TabLayout tabLayout = findViewById(R.id.tab_layout);
         tabLayout.addTab(tabLayout.newTab().setText(R.string.tab_bookmarks));
         tabLayout.addTab(tabLayout.newTab().setText(R.string.tab_history));
         tabLayout.addTab(tabLayout.newTab().setText(R.string.tab_downloads));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.tab_read_later));
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
                 currentTab = tabKey(tab.getPosition());
+                if (clearHistoryButton != null) {
+                    clearHistoryButton.setVisibility(TAB_HISTORY.equals(currentTab) ? View.VISIBLE : View.GONE);
+                }
                 loadData();
             }
 
@@ -119,8 +156,13 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
             initial = 1;
         } else if (TAB_DOWNLOADS.equals(requested)) {
             initial = 2;
+        } else if (TAB_READ_LATER.equals(requested)) {
+            initial = 3;
         }
         currentTab = tabKey(initial);
+        if (clearHistoryButton != null) {
+            clearHistoryButton.setVisibility(TAB_HISTORY.equals(currentTab) ? View.VISIBLE : View.GONE);
+        }
         TabLayout.Tab initialTab = tabLayout.getTabAt(initial);
         if (initialTab != null) {
             initialTab.select();
@@ -149,13 +191,16 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
     }
 
     private static String tabKey(int position) {
-        if (position == 1) {
-            return TAB_HISTORY;
+        switch (position) {
+            case 1:
+                return TAB_HISTORY;
+            case 2:
+                return TAB_DOWNLOADS;
+            case 3:
+                return TAB_READ_LATER;
+            default:
+                return TAB_BOOKMARKS;
         }
-        if (position == 2) {
-            return TAB_DOWNLOADS;
-        }
-        return TAB_BOOKMARKS;
     }
 
     private void loadData() {
@@ -173,11 +218,26 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
             emptyIconRes = R.drawable.ic_download;
             emptyTitleRes = R.string.empty_downloads_title;
             emptyDescRes = R.string.empty_downloads_desc;
+        } else if (TAB_READ_LATER.equals(currentTab)) {
+            items = buildReadingItems();
+            emptyIconRes = R.drawable.ic_reader;
+            emptyTitleRes = R.string.empty_read_later_title;
+            emptyDescRes = R.string.empty_read_later_desc;
         } else {
             items = buildBookmarkItems();
             emptyIconRes = R.drawable.ic_bookmark;
             emptyTitleRes = R.string.empty_bookmarks_title;
             emptyDescRes = R.string.empty_bookmarks_desc;
+        }
+        if (!query.isEmpty() && !TAB_DOWNLOADS.equals(currentTab)) {
+            List<LibraryItem> filtered = new ArrayList<>();
+            for (LibraryItem item : items) {
+                if (item.title.toLowerCase(Locale.ROOT).contains(query)
+                        || item.url.toLowerCase(Locale.ROOT).contains(query)) {
+                    filtered.add(item);
+                }
+            }
+            items = filtered;
         }
         adapter.setItems(items);
         boolean empty = items.isEmpty();
@@ -185,8 +245,8 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
         emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (empty) {
             emptyIcon.setImageResource(emptyIconRes);
-            emptyTitle.setText(emptyTitleRes);
-            emptyDesc.setText(emptyDescRes);
+            emptyTitle.setText(query.isEmpty() ? emptyTitleRes : R.string.find_no_result);
+            emptyDesc.setText(query.isEmpty() ? emptyDescRes : R.string.action_search_library);
         }
     }
 
@@ -198,6 +258,18 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
                 subtitle += " · " + UiUtils.formatTime(bookmark.createdAt);
             }
             items.add(LibraryItem.bookmark(bookmark, subtitle));
+        }
+        return items;
+    }
+
+    private List<LibraryItem> buildReadingItems() {
+        List<LibraryItem> items = new ArrayList<>();
+        for (Bookmark bookmark : database.getReadingItems()) {
+            String subtitle = UrlUtils.prettyUrl(bookmark.url);
+            if (bookmark.createdAt > 0) {
+                subtitle += " · " + UiUtils.formatTime(bookmark.createdAt);
+            }
+            items.add(LibraryItem.readLater(bookmark, subtitle));
         }
         return items;
     }
@@ -262,10 +334,8 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
                 items.add(LibraryItem.download(id, title, subtitle.toString(), mime, status));
             }
         } catch (RuntimeException e) {
-            // The download database can be unavailable in restricted profiles; show an empty list.
             return new ArrayList<>();
         }
-        // DownloadManager ids are chronological; explicitly sort by id so query order never matters.
         items.sort((a, b) -> Long.compare(b.id, a.id));
         return items;
     }
@@ -308,11 +378,57 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
     public void onDelete(@NonNull LibraryItem item) {
         if (item.type == LibraryItem.TYPE_BOOKMARK) {
             database.removeBookmarkById(item.id);
-            loadData();
         } else if (item.type == LibraryItem.TYPE_HISTORY) {
             database.removeHistoryById(item.id);
-            loadData();
+        } else if (item.type == LibraryItem.TYPE_READ_LATER) {
+            database.removeReadingItemById(item.id);
+            Toast.makeText(this, R.string.toast_read_later_removed, Toast.LENGTH_SHORT).show();
         }
+        loadData();
+    }
+
+    @Override
+    public void onEdit(@NonNull LibraryItem item) {
+        if (item.type != LibraryItem.TYPE_BOOKMARK) {
+            return;
+        }
+        EditText titleInput = new EditText(this);
+        titleInput.setHint(R.string.edit_hint_title);
+        titleInput.setText(item.title);
+        EditText urlInput = new EditText(this);
+        urlInput.setHint(R.string.edit_hint_url);
+        urlInput.setText(item.url);
+        urlInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+
+        android.widget.LinearLayout container = new android.widget.LinearLayout(this);
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = UiUtils.dp(this, 20);
+        container.setPadding(pad, UiUtils.dp(this, 6), pad, 0);
+        container.addView(titleInput);
+        container.addView(urlInput);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.edit_bookmark_title)
+                .setView(container)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_done, (dialog, which) -> {
+                    String url = urlInput.getText().toString().trim();
+                    if (!UrlUtils.isWebUrl(url)) {
+                        Toast.makeText(this, R.string.toast_invalid_url, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String title = titleInput.getText().toString().trim();
+                    if (title.isEmpty()) {
+                        title = UrlUtils.fallbackTitle(url);
+                    }
+                    if (!url.equals(item.url)) {
+                        database.removeBookmarkById(item.id);
+                    }
+                    database.addBookmark(title, url);
+                    loadData();
+                })
+                .show();
     }
 
     @Override
@@ -320,6 +436,19 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
         prefs.removeDownloadId(item.id);
         Toast.makeText(this, R.string.toast_download_record_removed, Toast.LENGTH_SHORT).show();
         loadData();
+    }
+
+    private void confirmClearHistory() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.history_clear_confirm_title)
+                .setMessage(R.string.history_clear_confirm_message)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_clear, (dialog, which) -> {
+                    database.clearHistory();
+                    Toast.makeText(this, R.string.history_clear_done, Toast.LENGTH_SHORT).show();
+                    loadData();
+                })
+                .show();
     }
 
     private void openDownload(LibraryItem item) {

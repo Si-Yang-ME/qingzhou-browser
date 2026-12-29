@@ -1,24 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="qz_primary">#00658F</color>
+    <!-- Apple iOS system palette (light) -->
+    <color name="qz_primary">#007AFF</color>
     <color name="qz_on_primary">#FFFFFF</color>
-    <color name="qz_primary_container">#C7E7FF</color>
-    <color name="qz_on_primary_container">#001E2C</color>
-    <color name="qz_secondary">#50606C</color>
+    <color name="qz_primary_container">#E5F1FF</color>
+    <color name="qz_on_primary_container">#004999</color>
+    <color name="qz_secondary">#6C6C70</color>
     <color name="qz_on_secondary">#FFFFFF</color>
-    <color name="qz_secondary_container">#D3E5F3</color>
-    <color name="qz_on_secondary_container">#0C1D28</color>
-    <color name="qz_surface">#F7F9FC</color>
-    <color name="qz_on_surface">#181C1F</color>
-    <color name="qz_surface_variant">#DDE3EA</color>
-    <color name="qz_on_surface_variant">#41484D</color>
-    <color name="qz_surface_container">#EBEEF2</color>
-    <color name="qz_surface_container_high">#E5E9ED</color>
-    <color name="qz_outline">#71787E</color>
-    <color name="qz_outline_variant">#C1C7CE</color>
-    <color name="qz_error">#BA1A1A</color>
+    <color name="qz_secondary_container">#E5E5EA</color>
+    <color name="qz_on_secondary_container">#1C1C1E</color>
+    <color name="qz_surface">#F2F2F7</color>
+    <color name="qz_card">#FFFFFF</color>
+    <color name="qz_on_surface">#000000</color>
+    <color name="qz_surface_variant">#E5E5EA</color>
+    <color name="qz_on_surface_variant">#6C6C70</color>
+    <color name="qz_surface_container">#FFFFFF</color>
+    <color name="qz_surface_container_high">#F2F2F7</color>
+    <color name="qz_outline">#C7C7CC</color>
+    <color name="qz_outline_variant">#E5E5EA</color>
+    <color name="qz_separator">#E5E5EA</color>
+    <color name="qz_bar_bg">#EBF2F7F9</color>
+    <color name="qz_error">#FF3B30</color>
     <color name="qz_on_error">#FFFFFF</color>
-    <color name="qz_window_bg">#F7F9FC</color>
+    <color name="qz_window_bg">#F2F2F7</color>
     <color name="qz_scrim">#66000000</color>
-    <color name="ic_launcher_background">#00658F</color>
+    <color name="ic_launcher_background">#007AFF</color>
 </resources>

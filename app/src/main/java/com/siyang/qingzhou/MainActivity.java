@@ -20,10 +20,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Message;
+import android.print.PrintManager;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -40,11 +42,16 @@ import android.webkit.SslErrorHandler;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebStorage;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebViewDatabase;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -70,15 +77,22 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Single-activity browser shell. The XML layout is selected by Android's resource system
  * (compact phone / sw600dp rail / sw900dp rail + side panel), with an explicit watch layout.
  */
 public class MainActivity extends AppCompatActivity {
+
+    public static final String ACTION_NEW_TAB = "com.siyang.qingzhou.ACTION_NEW_TAB";
+    public static final String ACTION_OPEN_LIBRARY = "com.siyang.qingzhou.ACTION_OPEN_LIBRARY";
+    public static final String ACTION_OPEN_SETTINGS = "com.siyang.qingzhou.ACTION_OPEN_SETTINGS";
 
     private static final int MAX_TABS = TabStore.MAX_TABS;
 
@@ -96,11 +110,18 @@ public class MainActivity extends AppCompatActivity {
     private boolean findBarVisible;
     private boolean appliedNightMode;
     private boolean updateReceiverRegistered;
+    private boolean incognito;
     private int lastProgress = 100;
+    private final Set<String> httpsFailedHosts = new HashSet<>();
+    private final Set<String> httpsAttempts = new HashSet<>();
     private final UpdateDownloadReceiver updateDownloadReceiver = new UpdateDownloadReceiver();
 
     private View root;
-    private EditText urlBar;
+    private AutoCompleteTextView urlBar;
+    private ArrayAdapter<String> suggestionAdapter;
+    private View incognitoBanner;
+    private View btnExitIncognito;
+    private ImageButton btnRefresh;
     private ImageView urlIcon;
     private ImageButton btnStar;
     private ImageButton btnMore;
@@ -132,6 +153,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean appliedZoom;
     private boolean appliedSafeBrowsing;
     private boolean appliedBlockCookies;
+    private boolean appliedSaveFormData;
+    private boolean appliedWebDarkening;
+    private int appliedTextZoom;
     private int appliedResetVersion;
 
     private ValueCallback<Uri[]> filePathCallback;
@@ -211,7 +235,9 @@ public class MainActivity extends AppCompatActivity {
 
         bindViews();
         setupListeners();
+        setupSuggestions();
         initPreferenceSnapshot();
+        updateIncognitoUi();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -223,8 +249,10 @@ public class MainActivity extends AppCompatActivity {
         // A VIEW intent (link tapped in another app) opens in a new tab; a cold start with no
         // saved tabs uses it as the first tab.
         openSavedTabs(extractWebUrl(getIntent()));
+        handleShortcutIntent(getIntent());
 
         appliedNightMode = UiUtils.isNightMode(this);
+        ShortcutHelper.publish(this);
         if (prefs.autoCheckUpdates() && hasNetwork()) {
             checkForUpdates(false);
         }
@@ -234,6 +262,9 @@ public class MainActivity extends AppCompatActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (handleShortcutIntent(intent)) {
+            return;
+        }
         String url = extractWebUrl(intent);
         if (url != null) {
             if (tabs.size() >= MAX_TABS) {
@@ -303,6 +334,10 @@ public class MainActivity extends AppCompatActivity {
             tabsSheet.dismiss();
             tabsSheet = null;
         }
+        if (filePathCallback != null) {
+            filePathCallback.onReceiveValue(null);
+            filePathCallback = null;
+        }
         for (BrowserTab tab : tabs) {
             if (webContainer != null && tab.webView.getParent() == webContainer) {
                 webContainer.removeView(tab.webView);
@@ -321,6 +356,9 @@ public class MainActivity extends AppCompatActivity {
     private void bindViews() {
         urlBar = findViewById(R.id.url_bar);
         urlIcon = findViewById(R.id.url_icon);
+        btnRefresh = findViewById(R.id.btn_refresh);
+        incognitoBanner = findViewById(R.id.incognito_banner);
+        btnExitIncognito = findViewById(R.id.btn_exit_incognito);
         btnStar = findViewById(R.id.btn_star);
         btnMore = findViewById(R.id.btn_more);
         btnBack = findViewById(R.id.btn_back);
@@ -374,6 +412,25 @@ public class MainActivity extends AppCompatActivity {
         btnForward.setOnClickListener(v -> goForward());
         btnTabs.setOnClickListener(v -> showTabsSheet());
         btnMore.setOnClickListener(this::showMoreMenu);
+        if (btnRefresh != null) {
+            btnRefresh.setOnClickListener(v -> reloadCurrent());
+        }
+        if (urlIcon != null) {
+            urlIcon.setOnClickListener(v -> showSiteInfo());
+        }
+        if (incognitoBanner != null) {
+            incognitoBanner.setOnClickListener(v -> {
+            });
+        }
+        if (btnExitIncognito != null) {
+            btnExitIncognito.setOnClickListener(v -> exitIncognito());
+        }
+        if (btnBack != null) {
+            btnBack.setOnLongClickListener(v -> showNavigationHistory(true));
+        }
+        if (btnForward != null) {
+            btnForward.setOnLongClickListener(v -> showNavigationHistory(false));
+        }
 
         if (btnHome != null) {
             btnHome.setOnClickListener(v -> navigateToUrl(UrlUtils.HOME));
@@ -410,6 +467,7 @@ public class MainActivity extends AppCompatActivity {
                     if (current != null && !current.home) {
                         urlBar.setText(current.url);
                     }
+                    refreshSuggestions("");
                     urlBar.post(() -> urlBar.selectAll());
                 } else {
                     updateUrlBar();
@@ -476,6 +534,122 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private final java.util.Map<String, String> suggestionTargets = new java.util.LinkedHashMap<>();
+
+    private void setupSuggestions() {
+        if (urlBar == null) {
+            return;
+        }
+        suggestionAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_dropdown_item_1line, new ArrayList<>());
+        urlBar.setAdapter(suggestionAdapter);
+        urlBar.setOnItemClickListener((parent, view, position, id) -> {
+            String chosen = (String) parent.getItemAtPosition(position);
+            String target = suggestionTargets.get(chosen);
+            if (target != null) {
+                urlBar.clearFocus();
+                hideKeyboard(urlBar);
+                navigateToUrl(target);
+            }
+        });
+        urlBar.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                refreshSuggestions(s.toString());
+            }
+        });
+    }
+
+    private void refreshSuggestions(String input) {
+        if (suggestionAdapter == null) {
+            return;
+        }
+        suggestionTargets.clear();
+        List<String> suggestions = new ArrayList<>();
+        String raw = input == null ? "" : input.trim();
+        String query = raw.toLowerCase(Locale.ROOT);
+        Set<String> seen = new HashSet<>();
+
+        if (!query.isEmpty()) {
+            String normalized = UrlUtils.normalizeInput(raw, prefs.searchEngine());
+            if (normalized != null && !UrlUtils.isWebUrl(raw)) {
+                String label = getString(R.string.settings_search_engine) + " · " + raw;
+                suggestions.add(label);
+                suggestionTargets.put(label, normalized);
+            }
+        }
+        List<Bookmark> bookmarks = database.recentBookmarks(30);
+        for (Bookmark bookmark : bookmarks) {
+            if (suggestions.size() >= 7) {
+                break;
+            }
+            String title = bookmark.title == null ? "" : bookmark.title.trim();
+            if (title.isEmpty()) {
+                title = UrlUtils.fallbackTitle(bookmark.url);
+            }
+            if (!query.isEmpty() && !title.toLowerCase(Locale.ROOT).contains(query)
+                    && !bookmark.url.toLowerCase(Locale.ROOT).contains(query)) {
+                continue;
+            }
+            if (!seen.add(bookmark.url)) {
+                continue;
+            }
+            String label = title + " · " + UrlUtils.prettyUrl(bookmark.url);
+            suggestions.add(label);
+            suggestionTargets.put(label, bookmark.url);
+        }
+        for (HistoryItem history : database.recentHistory(60)) {
+            if (suggestions.size() >= 7) {
+                break;
+            }
+            String title = history.title == null ? "" : history.title.trim();
+            if (title.isEmpty()) {
+                title = UrlUtils.fallbackTitle(history.url);
+            }
+            if (!query.isEmpty() && !title.toLowerCase(Locale.ROOT).contains(query)
+                    && !history.url.toLowerCase(Locale.ROOT).contains(query)) {
+                continue;
+            }
+            if (!seen.add(history.url)) {
+                continue;
+            }
+            String label = title + " · " + UrlUtils.prettyUrl(history.url);
+            suggestions.add(label);
+            suggestionTargets.put(label, history.url);
+        }
+        suggestionAdapter.clear();
+        suggestionAdapter.addAll(suggestions);
+        suggestionAdapter.notifyDataSetChanged();
+    }
+
+    private boolean handleShortcutIntent(Intent intent) {
+        if (intent == null) {
+            return false;
+        }
+        String action = intent.getAction();
+        if (ACTION_NEW_TAB.equals(action)) {
+            newTab(UrlUtils.HOME, true);
+            return true;
+        }
+        if (ACTION_OPEN_LIBRARY.equals(action)) {
+            openLibrary(LibraryActivity.TAB_BOOKMARKS);
+            return true;
+        }
+        if (ACTION_OPEN_SETTINGS.equals(action)) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
+        return false;
+    }
+
     private void initPreferenceSnapshot() {
         appliedSearchEngine = prefs.searchEngine();
         appliedDesktopMode = prefs.desktopMode();
@@ -483,6 +657,9 @@ public class MainActivity extends AppCompatActivity {
         appliedZoom = prefs.zoomEnabled();
         appliedSafeBrowsing = prefs.safeBrowsing();
         appliedBlockCookies = prefs.blockThirdPartyCookies();
+        appliedSaveFormData = prefs.saveFormData();
+        appliedWebDarkening = prefs.webDarkening();
+        appliedTextZoom = prefs.textZoomPercent();
         appliedResetVersion = prefs.dataResetVersion() - (prefs.dataResetPending() ? 1 : 0);
     }
 
@@ -491,6 +668,7 @@ public class MainActivity extends AppCompatActivity {
             initPreferenceSnapshot();
             return;
         }
+        boolean reloadNeeded = false;
         SearchEngine engine = prefs.searchEngine();
         if (engine != appliedSearchEngine) {
             appliedSearchEngine = engine;
@@ -508,7 +686,7 @@ public class MainActivity extends AppCompatActivity {
                     tab.webView.getSettings().setUserAgentString(ua);
                 }
             }
-            reloadCurrent();
+            reloadNeeded = true;
         }
 
         boolean blockImages = prefs.blockImages();
@@ -517,7 +695,7 @@ public class MainActivity extends AppCompatActivity {
             for (BrowserTab tab : tabs) {
                 tab.webView.getSettings().setBlockNetworkImage(blockImages);
             }
-            reloadCurrent();
+            reloadNeeded = true;
         }
 
         boolean zoom = prefs.zoomEnabled();
@@ -542,10 +720,38 @@ public class MainActivity extends AppCompatActivity {
         if (cookies != appliedBlockCookies) {
             appliedBlockCookies = cookies;
             CookieManager manager = CookieManager.getInstance();
+            manager.setAcceptCookie(!incognito);
             for (BrowserTab tab : tabs) {
-                manager.setAcceptThirdPartyCookies(tab.webView, !cookies);
+                manager.setAcceptThirdPartyCookies(tab.webView, !incognito && !cookies);
             }
-            reloadCurrent();
+            reloadNeeded = true;
+        }
+
+        boolean saveFormData = prefs.saveFormData();
+        if (saveFormData != appliedSaveFormData) {
+            appliedSaveFormData = saveFormData;
+            for (BrowserTab tab : tabs) {
+                tab.webView.getSettings().setSaveFormData(saveFormData);
+            }
+        }
+
+        boolean webDarkening = prefs.webDarkening();
+        if (webDarkening != appliedWebDarkening) {
+            appliedWebDarkening = webDarkening;
+            for (BrowserTab tab : tabs) {
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+                    WebSettingsCompat.setAlgorithmicDarkeningAllowed(tab.webView.getSettings(), webDarkening);
+                }
+            }
+            reloadNeeded = true;
+        }
+
+        int textZoom = prefs.textZoomPercent();
+        if (textZoom != appliedTextZoom) {
+            appliedTextZoom = textZoom;
+            for (BrowserTab tab : tabs) {
+                tab.webView.getSettings().setTextZoom(textZoom);
+            }
         }
 
         int resetVersion = prefs.dataResetVersion();
@@ -567,6 +773,9 @@ public class MainActivity extends AppCompatActivity {
                     current.webView.reload();
                 }
             }
+            reloadNeeded = false;
+        } else if (reloadNeeded) {
+            reloadCurrent();
         }
     }
 
@@ -646,13 +855,15 @@ public class MainActivity extends AppCompatActivity {
         settings.setUserAgentString(prefs.desktopMode() ? UrlUtils.DESKTOP_USER_AGENT : baseUserAgent);
         settings.setDefaultTextEncodingName("utf-8");
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setTextZoom(prefs.textZoomPercent());
+        settings.setSaveFormData(prefs.saveFormData());
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, true);
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, prefs.webDarkening());
         }
 
         CookieManager cookies = CookieManager.getInstance();
-        cookies.setAcceptCookie(true);
-        cookies.setAcceptThirdPartyCookies(web, !prefs.blockThirdPartyCookies());
+        cookies.setAcceptCookie(!incognito);
+        cookies.setAcceptThirdPartyCookies(web, !incognito && !prefs.blockThirdPartyCookies());
 
         web.setVerticalScrollBarEnabled(true);
         web.setHorizontalScrollBarEnabled(false);
@@ -669,6 +880,16 @@ public class MainActivity extends AppCompatActivity {
             if (tab == current && findBarVisible) {
                 updateFindCount(activeMatchOrdinal, numberOfMatches);
             }
+        });
+        installPullToRefresh(web);
+        web.setOnLongClickListener(v -> {
+            WebView.HitTestResult result = web.getHitTestResult();
+            if (tab == current && result != null
+                    && result.getType() != WebView.HitTestResult.UNKNOWN_TYPE) {
+                handleLongClick(result);
+                return true;
+            }
+            return false;
         });
         if (BuildConfig.DEBUG) {
             WebView.setWebContentsDebuggingEnabled(true);
@@ -753,21 +974,27 @@ public class MainActivity extends AppCompatActivity {
         tab.error = null;
         tab.loaded = true;
         tab.pendingUrl = null;
+        tab.reader = false;
+        tab.readerOriginUrl = null;
         tab.home = UrlUtils.isHomeUrl(target);
         tab.url = tab.home ? UrlUtils.HOME : target;
         if (tab == current) {
             hideError();
         }
         if (tab.home) {
-            String html = HomePage.build(prefs.searchEngine(), database.recentBookmarks(6),
-                    UiUtils.isNightMode(this));
-            tab.webView.loadDataWithBaseURL(UrlUtils.HOME, html, "text/html", "utf-8", null);
+            tab.webView.loadDataWithBaseURL(UrlUtils.HOME, buildHomeHtml(), "text/html", "utf-8", null);
         } else {
             tab.webView.loadUrl(tab.url);
         }
         if (tab == current) {
             updateUiForCurrentTab();
         }
+    }
+
+    private String buildHomeHtml() {
+        return HomePage.build(prefs.searchEngine(), database.recentBookmarks(6),
+                UiUtils.isNightMode(this), prefs.blockedRequests(), prefs.httpsUpgrades(),
+                database.getReadingItems().size());
     }
 
     private void closeTab(BrowserTab tab) {
@@ -832,6 +1059,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void saveTabs() {
+        if (incognito) {
+            // Incognito tabs never touch persistent state.
+            return;
+        }
         if (tabs.isEmpty()) {
             prefs.setTabsState("");
             return;
@@ -844,7 +1075,8 @@ public class MainActivity extends AppCompatActivity {
                 active = i;
             }
             String url = tab.url;
-            if (tab.home || url == null || url.trim().isEmpty()) {
+            if (tab.home || url == null || url.trim().isEmpty()
+                    || "about:blank".equalsIgnoreCase(url)) {
                 url = UrlUtils.HOME;
             } else if (tab.error != null && !UrlUtils.isHomeUrl(tab.error.failedUrl)) {
                 url = tab.error.failedUrl;
@@ -1174,6 +1406,18 @@ public class MainActivity extends AppCompatActivity {
         if (desktopItem != null) {
             desktopItem.setChecked(prefs.desktopMode());
         }
+        MenuItem incognitoItem = menu.findItem(R.id.action_incognito);
+        if (incognitoItem != null) {
+            incognitoItem.setChecked(incognito);
+        }
+        MenuItem readerItem = menu.findItem(R.id.action_reader);
+        if (readerItem != null && current != null && current.reader) {
+            readerItem.setTitle(R.string.action_reader_exit);
+        }
+        MenuItem readLaterItem = menu.findItem(R.id.action_read_later);
+        if (readLaterItem != null) {
+            readLaterItem.setVisible(hasShareablePage());
+        }
         popup.setOnMenuItemClickListener(this::onMenuAction);
         popup.show();
     }
@@ -1182,6 +1426,42 @@ public class MainActivity extends AppCompatActivity {
         int id = item.getItemId();
         if (id == R.id.action_new_tab) {
             newTab(UrlUtils.HOME, true);
+            return true;
+        }
+        if (id == R.id.action_new_incognito_tab) {
+            if (!incognito) {
+                enterIncognito();
+            } else {
+                newTab(UrlUtils.HOME, true);
+            }
+            return true;
+        }
+        if (id == R.id.action_incognito) {
+            if (incognito) {
+                exitIncognito();
+            } else {
+                enterIncognito();
+            }
+            return true;
+        }
+        if (id == R.id.action_reader) {
+            toggleReaderMode();
+            return true;
+        }
+        if (id == R.id.action_read_later) {
+            addToReadingList();
+            return true;
+        }
+        if (id == R.id.action_text_size) {
+            showTextSizeDialog();
+            return true;
+        }
+        if (id == R.id.action_print) {
+            printCurrent();
+            return true;
+        }
+        if (id == R.id.action_privacy_report) {
+            showPrivacyReport();
             return true;
         }
         if (id == R.id.action_copy_link) {
@@ -1226,6 +1506,368 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         return false;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Incognito, reader mode, privacy & other browser features
+    // ---------------------------------------------------------------------------------------
+
+    private void enterIncognito() {
+        if (incognito) {
+            return;
+        }
+        saveTabs();
+        for (BrowserTab tab : tabs) {
+            if (webContainer.indexOfChild(tab.webView) >= 0) {
+                webContainer.removeView(tab.webView);
+            }
+            tab.destroy();
+        }
+        tabs.clear();
+        current = null;
+        incognito = true;
+        httpsFailedHosts.clear();
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setAcceptCookie(false);
+        BrowserTab tab = createTab(UrlUtils.HOME, null);
+        tabs.add(tab);
+        selectTab(tab, true);
+        updateTabCountBadge();
+        updateIncognitoUi();
+        Toast.makeText(this, R.string.toast_incognito_entered, Toast.LENGTH_SHORT).show();
+    }
+
+    private void exitIncognito() {
+        if (!incognito) {
+            return;
+        }
+        for (BrowserTab tab : tabs) {
+            if (webContainer.indexOfChild(tab.webView) >= 0) {
+                webContainer.removeView(tab.webView);
+            }
+            tab.destroy();
+        }
+        tabs.clear();
+        current = null;
+        incognito = false;
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.removeAllCookies(null);
+        cookies.flush();
+        cookies.setAcceptCookie(true);
+        WebStorage.getInstance().deleteAllData();
+        WebViewDatabase webDb = WebViewDatabase.getInstance(this);
+        webDb.clearFormData();
+        webDb.clearHttpAuthUsernamePassword();
+        applyPrefsIfChanged();
+        openSavedTabs(null);
+        updateIncognitoUi();
+        Toast.makeText(this, R.string.toast_incognito_exited, Toast.LENGTH_SHORT).show();
+    }
+
+    private void updateIncognitoUi() {
+        if (incognitoBanner != null) {
+            incognitoBanner.setVisibility(incognito ? View.VISIBLE : View.GONE);
+        }
+        if (urlBar != null) {
+            urlBar.setHint(incognito ? R.string.incognito_title : R.string.home_hint);
+        }
+    }
+
+    private void toggleReaderMode() {
+        if (current == null || current.home || !UrlUtils.isWebUrl(current.url)) {
+            Toast.makeText(this, R.string.reader_unavailable, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final BrowserTab tab = current;
+        if (tab.reader) {
+            String origin = tab.readerOriginUrl;
+            if (origin != null) {
+                loadInto(tab, origin);
+            }
+            return;
+        }
+        final String origin = tab.url;
+        final String title = tab.displayTitle();
+        tab.webView.evaluateJavascript("document.documentElement.outerHTML", value -> {
+            if (isFinishing() || isDestroyed() || tab.destroyed || tab != current) {
+                return;
+            }
+            String html = "";
+            if (value != null && value.length() > 2) {
+                try {
+                    html = new org.json.JSONObject("{\"v\":" + value + "}").getString("v");
+                } catch (Exception ignored) {
+                    html = "";
+                }
+            }
+            if (html.length() > 600000) {
+                html = html.substring(0, 600000);
+            }
+            String readerHtml = ReaderMode.toReaderHtml(html, origin, UiUtils.isNightMode(this));
+            if (readerHtml == null) {
+                Toast.makeText(this, R.string.reader_unavailable, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            tab.reader = true;
+            tab.readerOriginUrl = origin;
+            tab.error = null;
+            tab.title = getString(R.string.reader_title_prefix) + title;
+            tab.webView.loadDataWithBaseURL(origin, readerHtml, "text/html", "utf-8", null);
+            updateUiForCurrentTab();
+        });
+    }
+
+    private void addToReadingList() {
+        if (incognito) {
+            Toast.makeText(this, R.string.incognito_save_unsupported, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!hasShareablePage()) {
+            Toast.makeText(this, R.string.toast_no_share_url, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (database.isReadingItem(current.url)) {
+            Toast.makeText(this, R.string.toast_read_later_exists, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        database.addReadingItem(current.displayTitle(), current.url);
+        Toast.makeText(this, R.string.toast_read_later_added, Toast.LENGTH_SHORT).show();
+        if (current.home) {
+            loadInto(current, UrlUtils.HOME);
+        }
+    }
+
+    private void showTextSizeDialog() {
+        final int[] options = {50, 75, 100, 125, 150, 175, 200};
+        String[] labels = new String[options.length];
+        int checked = 0;
+        for (int i = 0; i < options.length; i++) {
+            labels[i] = options[i] + "%";
+            if (options[i] == prefs.textZoomPercent()) {
+                checked = i;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.text_size_dialog)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    prefs.setTextZoomPercent(options[which]);
+                    applyPrefsIfChanged();
+                    dialog.dismiss();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    private void printCurrent() {
+        if (current == null || current.reader || !current.loaded) {
+            Toast.makeText(this, R.string.toast_print_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        PrintManager manager = (PrintManager) getSystemService(PRINT_SERVICE);
+        if (manager == null) {
+            Toast.makeText(this, R.string.toast_print_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            android.print.PrintDocumentAdapter adapter =
+                    current.webView.createPrintDocumentAdapter(current.displayTitle());
+            manager.print(current.displayTitle(), adapter, null);
+        } catch (RuntimeException e) {
+            Toast.makeText(this, R.string.toast_print_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showPrivacyReport() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.privacy_report_title)
+                .setMessage(getString(R.string.privacy_report_message,
+                        prefs.blockedRequests(), prefs.httpsUpgrades()))
+                .setPositiveButton(R.string.action_close, null)
+                .show();
+    }
+
+    private void showSiteInfo() {
+        String title = getString(R.string.site_info_title);
+        String security;
+        if (current == null || current.home) {
+            security = getString(R.string.site_info_home);
+        } else if (UrlUtils.isHttps(current.url)) {
+            security = getString(R.string.site_info_https);
+        } else {
+            security = getString(R.string.site_info_http);
+        }
+        String details = getString(R.string.site_info_details,
+                current == null ? UrlUtils.HOME : current.url,
+                getString(prefs.blockThirdPartyCookies() ? R.string.site_info_on : R.string.site_info_off),
+                getString(prefs.blockTrackers() ? R.string.site_info_on : R.string.site_info_off));
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setMessage(security + "\n\n" + details)
+                .setPositiveButton(R.string.action_close, null)
+                .show();
+    }
+
+    private boolean showNavigationHistory(boolean back) {
+        if (current == null || !current.loaded) {
+            return false;
+        }
+        android.webkit.WebBackForwardList list = current.webView.copyBackForwardList();
+        int currentIndex = list.getCurrentIndex();
+        List<String> labels = new ArrayList<>();
+        List<Integer> indexes = new ArrayList<>();
+        if (back) {
+            for (int i = currentIndex - 1; i >= 0 && labels.size() < 12; i--) {
+                android.webkit.WebHistoryItem item = list.getItemAtIndex(i);
+                labels.add(item.getTitle().isEmpty() ? UrlUtils.prettyUrl(item.getUrl()) : item.getTitle());
+                indexes.add(i);
+            }
+        } else {
+            for (int i = currentIndex + 1; i < list.getSize() && labels.size() < 12; i++) {
+                android.webkit.WebHistoryItem item = list.getItemAtIndex(i);
+                labels.add(item.getTitle().isEmpty() ? UrlUtils.prettyUrl(item.getUrl()) : item.getTitle());
+                indexes.add(i);
+            }
+        }
+        if (labels.isEmpty()) {
+            return false;
+        }
+        PopupMenu popup = new PopupMenu(this, back ? btnBack : btnForward);
+        for (int i = 0; i < labels.size(); i++) {
+            popup.getMenu().add(0, indexes.get(i), i, labels.get(i));
+        }
+        popup.setOnMenuItemClickListener(item -> {
+            current.webView.goBackOrForward(item.getItemId() - currentIndex);
+            return true;
+        });
+        popup.show();
+        return true;
+    }
+
+    private void installPullToRefresh(WebView web) {
+        final float[] startY = {-1f};
+        final boolean[] armed = {false};
+        web.setOnTouchListener((v, event) -> {
+            if (current == null || web != current.webView || current.home || current.reader) {
+                return false;
+            }
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    startY[0] = event.getY();
+                    armed[0] = web.getScrollY() <= 2;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (armed[0] && startY[0] >= 0) {
+                        float dy = event.getY() - startY[0];
+                        if (dy > UiUtils.dp(this, 96)) {
+                            armed[0] = false;
+                            startY[0] = -1f;
+                            Toast.makeText(this, R.string.toast_pull_refresh, Toast.LENGTH_SHORT).show();
+                            reloadCurrent();
+                            return true;
+                        }
+                        if (dy < -10) {
+                            armed[0] = false;
+                        }
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    startY[0] = -1f;
+                    armed[0] = false;
+                    break;
+                default:
+                    break;
+            }
+            return false;
+        });
+    }
+
+    private void handleLongClick(WebView.HitTestResult result) {
+        if (result == null || current == null) {
+            return;
+        }
+        final String url = result.getExtra();
+        if (url == null || url.trim().isEmpty()) {
+            return;
+        }
+        int type = result.getType();
+        PopupMenu popup = new PopupMenu(this, current.webView);
+        if (type == WebView.HitTestResult.IMAGE_TYPE) {
+            popup.getMenu().add(0, 5, 0, R.string.action_copy_image_url);
+            if (UrlUtils.isWebUrl(url)) {
+                popup.getMenu().add(0, 1, 1, R.string.action_open_new_tab);
+                popup.getMenu().add(0, 4, 2, R.string.action_download_link);
+            }
+        } else if (type == WebView.HitTestResult.SRC_ANCHOR_TYPE
+                || type == WebView.HitTestResult.ANCHOR_TYPE
+                || type == WebView.HitTestResult.EMAIL_TYPE
+                || type == WebView.HitTestResult.PHONE_TYPE) {
+            popup.getMenu().add(0, 1, 0, R.string.action_open_new_tab);
+            popup.getMenu().add(0, 2, 1, R.string.action_copy_link);
+            popup.getMenu().add(0, 3, 2, R.string.action_share);
+            if (UrlUtils.isWebUrl(url)) {
+                popup.getMenu().add(0, 4, 3, R.string.action_download_link);
+            }
+        } else {
+            return;
+        }
+        popup.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1:
+                    newTab(url, true);
+                    return true;
+                case 2:
+                    copyText(url, R.string.toast_copy);
+                    return true;
+                case 3:
+                    shareUrl(url);
+                    return true;
+                case 4:
+                    handleDownload(url, baseUserAgent, null, "*/*");
+                    return true;
+                case 5:
+                    copyText(url, R.string.toast_copy);
+                    return true;
+                default:
+                    return false;
+            }
+        });
+        popup.show();
+    }
+
+    private void copyText(String value, int toastRes) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(ClipData.newPlainText("", value));
+            Toast.makeText(this, toastRes, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void shareUrl(String url) {
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_TEXT, url);
+        try {
+            startActivity(Intent.createChooser(send, getString(R.string.action_share)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.toast_no_app, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void closeTabsExcept(BrowserTab keep) {
+        List<BrowserTab> toRemove = new ArrayList<>();
+        for (BrowserTab tab : tabs) {
+            if (tab != keep) {
+                toRemove.add(tab);
+            }
+        }
+        for (BrowserTab tab : toRemove) {
+            closeTab(tab);
+        }
+    }
+
+    private void closeAllTabs() {
+        closeTabsExcept(null);
     }
 
     private boolean hasShareablePage() {
@@ -1307,6 +1949,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void toggleBookmark() {
+        if (incognito) {
+            Toast.makeText(this, R.string.incognito_save_unsupported, Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (current == null || current.home || !UrlUtils.isWebUrl(current.url)) {
             Toast.makeText(this, R.string.bookmark_home_unsupported, Toast.LENGTH_SHORT).show();
             return;
@@ -1422,6 +2068,22 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onCloseTab(BrowserTab tab) {
                 closeTab(tab);
+            }
+
+            @Override
+            public void onCloseOthers() {
+                if (tabsSheet != null) {
+                    tabsSheet.dismiss();
+                }
+                closeTabsExcept(current);
+            }
+
+            @Override
+            public void onCloseAll() {
+                if (tabsSheet != null) {
+                    tabsSheet.dismiss();
+                }
+                closeAllTabs();
             }
 
             @Override
@@ -1544,10 +2206,12 @@ public class MainActivity extends AppCompatActivity {
         if (tab.destroyed) {
             return;
         }
-        String canonical = canonicalUrl(url);
-        tab.url = canonical;
-        tab.home = UrlUtils.isHomeUrl(canonical);
-        if (tab.error == null) {
+        if (!tab.reader) {
+            String canonical = canonicalUrl(url);
+            tab.url = canonical;
+            tab.home = UrlUtils.isHomeUrl(canonical);
+        }
+        if (tab.error == null && !tab.reader) {
             if (tab.home) {
                 tab.title = "主页";
             } else {
@@ -1558,7 +2222,7 @@ public class MainActivity extends AppCompatActivity {
                     tab.title = UrlUtils.fallbackTitle(tab.url);
                 }
             }
-            if (UrlUtils.isWebUrl(tab.url)) {
+            if (UrlUtils.isWebUrl(tab.url) && !incognito) {
                 if (prefs.saveHistory()) {
                     database.addHistory(tab.title, tab.url);
                 }
@@ -1599,6 +2263,14 @@ public class MainActivity extends AppCompatActivity {
         if (UrlUtils.isHomeUrl(failed)) {
             failed = tab.url;
         }
+        if (UrlUtils.isHttps(failed) && httpsAttempts.remove(failed)) {
+            String host = UrlSafety.hostOf(failed);
+            if (host != null) {
+                httpsFailedHosts.add(host);
+            }
+            loadInto(tab, "http://" + failed.substring("https://".length()));
+            return;
+        }
         BrowserTab.PageError pageError = buildError(error.getErrorCode(), error.getDescription(), failed);
         tab.error = pageError;
         if (tab == current) {
@@ -1617,17 +2289,19 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         String failed = canonicalUrl(error.getUrl());
-        if (tab == current && (failed.equals(tab.url) || (failed + "/").equals(tab.url)
-                || failed.equals(tab.url + "/"))) {
+        if (failed.equals(tab.url) || (failed + "/").equals(tab.url)
+                || failed.equals(tab.url + "/")) {
             tab.error = new BrowserTab.PageError(getString(R.string.error_title_ssl),
                     getString(R.string.error_desc_ssl), failed);
-            if (progressBar != null) {
-                progressBar.setVisibility(View.INVISIBLE);
+            if (tab == current) {
+                if (progressBar != null) {
+                    progressBar.setVisibility(View.INVISIBLE);
+                }
+                showError(tab.error);
+                updateNavButtons();
+                refreshTabsSheet();
+                Toast.makeText(this, R.string.error_ssl_toast, Toast.LENGTH_SHORT).show();
             }
-            showError(tab.error);
-            updateNavButtons();
-            refreshTabsSheet();
-            Toast.makeText(this, R.string.error_ssl_toast, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1669,7 +2343,7 @@ public class MainActivity extends AppCompatActivity {
                 && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 
-    private boolean handleNonWebUrl(BrowserTab tab, Uri uri, boolean mainFrame) {
+    private boolean handleNonWebUrl(BrowserTab tab, WebView view, Uri uri, boolean mainFrame) {
         if (uri == null) {
             return false;
         }
@@ -1679,7 +2353,37 @@ public class MainActivity extends AppCompatActivity {
         }
         scheme = scheme.toLowerCase(Locale.ROOT);
         if ("http".equals(scheme) || "https".equals(scheme)) {
+            if (mainFrame && "http".equals(scheme) && prefs.httpsFirst() && view != null
+                    && tab != null && !tab.reader) {
+                String original = uri.toString();
+                String host = UrlSafety.hostOf(original);
+                if (host != null && !UrlSafety.isLocalHost(host) && !httpsFailedHosts.contains(host)) {
+                    String upgraded = UrlSafety.upgradeToHttps(original);
+                    if (upgraded != null && !upgraded.equals(original)) {
+                        httpsAttempts.add(upgraded);
+                        prefs.incrementHttpsUpgrades();
+                        view.loadUrl(upgraded);
+                        return true;
+                    }
+                }
+            }
             return false;
+        }
+        if ("qingzhou".equals(scheme)) {
+            if (!mainFrame) {
+                return true;
+            }
+            String target = uri.getHost();
+            if ("privacy".equals(target)) {
+                showPrivacyReport();
+            } else if ("read_later".equals(target)) {
+                openLibrary(LibraryActivity.TAB_READ_LATER);
+            } else if ("bookmarks".equals(target)) {
+                openLibrary(LibraryActivity.TAB_BOOKMARKS);
+            } else if ("home".equals(target) && tab != null) {
+                loadInto(tab, UrlUtils.HOME);
+            }
+            return true;
         }
         if ("about".equals(scheme)) {
             String ssp = uri.getSchemeSpecificPart();
@@ -1692,36 +2396,17 @@ public class MainActivity extends AppCompatActivity {
         if (!mainFrame) {
             return true;
         }
-        if ("file".equals(scheme) || "content".equals(scheme)) {
-            // Web pages may not read local files through the browser shell.
-            return true;
-        }
-        if ("intent".equals(scheme)) {
+        // Strict scheme whitelist: file:, content:, intent: and other unknown schemes are
+        // never handed to WebView or external applications.
+        if (UrlSafety.isAllowedExternalScheme(scheme)) {
             try {
-                Intent intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME);
-                Uri target = intent.getData();
-                if (target != null && !UrlUtils.isWebUrl(target.toString())) {
-                    // Never let an intent: URL bypass our non-http(s) scheme restrictions.
-                    return true;
-                }
-                intent.addCategory(Intent.CATEGORY_BROWSABLE);
-                intent.setComponent(null);
-                intent.setSelector(null);
-                startActivity(intent);
-            } catch (ActivityNotFoundException | java.net.URISyntaxException e) {
-                Toast.makeText(this, R.string.toast_no_app, Toast.LENGTH_SHORT).show();
-            } catch (SecurityException e) {
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            } catch (ActivityNotFoundException | SecurityException e) {
                 Toast.makeText(this, R.string.toast_no_app, Toast.LENGTH_SHORT).show();
             }
             return true;
         }
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, uri));
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, R.string.toast_no_app, Toast.LENGTH_SHORT).show();
-        } catch (SecurityException e) {
-            Toast.makeText(this, R.string.toast_no_app, Toast.LENGTH_SHORT).show();
-        }
+        Toast.makeText(this, R.string.toast_blocked_scheme, Toast.LENGTH_SHORT).show();
         return true;
     }
 
@@ -1734,7 +2419,19 @@ public class MainActivity extends AppCompatActivity {
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            return request != null && handleNonWebUrl(tab, request.getUrl(), request.isForMainFrame());
+            return request != null && handleNonWebUrl(tab, view, request.getUrl(), request.isForMainFrame());
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            if (request != null && !request.isForMainFrame() && prefs.blockTrackers()
+                    && request.getUrl() != null
+                    && UrlSafety.isBlockedTracker(request.getUrl().toString())) {
+                prefs.incrementBlockedRequests();
+                return new WebResourceResponse("text/plain", "UTF-8",
+                        new ByteArrayInputStream(new byte[0]));
+            }
+            return super.shouldInterceptRequest(view, request);
         }
 
         @Override
@@ -1782,7 +2479,7 @@ public class MainActivity extends AppCompatActivity {
         @Override
         public void onReceivedTitle(WebView view, String title) {
             super.onReceivedTitle(view, title);
-            if (tab.destroyed) {
+            if (tab.destroyed || tab.reader) {
                 return;
             }
             if (tab.home) {

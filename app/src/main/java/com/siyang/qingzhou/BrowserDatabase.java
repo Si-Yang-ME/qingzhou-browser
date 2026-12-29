@@ -13,7 +13,7 @@ import java.util.List;
 public final class BrowserDatabase extends SQLiteOpenHelper {
 
     private static final String NAME = "qingzhou.db";
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static final int MAX_HISTORY_ROWS = 1000;
 
     private static volatile BrowserDatabase instance;
@@ -48,11 +48,24 @@ public final class BrowserDatabase extends SQLiteOpenHelper {
                 + "visited_at INTEGER NOT NULL, "
                 + "visit_count INTEGER NOT NULL DEFAULT 1)");
         db.execSQL("CREATE INDEX idx_history_visited ON history(visited_at DESC)");
+        db.execSQL("CREATE TABLE reading_list ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "title TEXT NOT NULL, "
+                + "url TEXT NOT NULL UNIQUE, "
+                + "created_at INTEGER NOT NULL)");
+        db.execSQL("CREATE INDEX idx_reading_created ON reading_list(created_at DESC)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Version 1 is the initial schema.
+        if (oldVersion < 2) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS reading_list ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "title TEXT NOT NULL, "
+                    + "url TEXT NOT NULL UNIQUE, "
+                    + "created_at INTEGER NOT NULL)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_reading_created ON reading_list(created_at DESC)");
+        }
     }
 
     // ---------------------------------------------------------------- bookmarks
@@ -176,6 +189,52 @@ public final class BrowserDatabase extends SQLiteOpenHelper {
 
     public void clearHistory() {
         getWritableDatabase().delete("history", null, null);
+    }
+
+    // ---------------------------------------------------------------- reading list
+
+    public boolean isReadingItem(String url) {
+        if (url == null || url.isEmpty()) {
+            return false;
+        }
+        try (Cursor cursor = getReadableDatabase().query("reading_list", new String[]{"id"},
+                "url = ?", new String[]{url}, null, null, null, "1")) {
+            return cursor.moveToFirst();
+        }
+    }
+
+    public void addReadingItem(String title, String url) {
+        if (!UrlUtils.isWebUrl(url)) {
+            return;
+        }
+        String safeTitle = cleanTitle(title, url);
+        long now = System.currentTimeMillis();
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("title", safeTitle);
+        values.put("url", url);
+        int updated = db.update("reading_list", values, "url = ?", new String[]{url});
+        if (updated == 0) {
+            values.put("created_at", now);
+            db.insertWithOnConflict("reading_list", null, values, SQLiteDatabase.CONFLICT_IGNORE);
+        }
+    }
+
+    public void removeReadingItemById(long id) {
+        getWritableDatabase().delete("reading_list", "id = ?", new String[]{String.valueOf(id)});
+    }
+
+    public List<Bookmark> getReadingItems() {
+        List<Bookmark> result = new ArrayList<>();
+        try (Cursor cursor = getReadableDatabase().query("reading_list",
+                new String[]{"id", "title", "url", "created_at"}, null, null, null, null,
+                "created_at DESC")) {
+            while (cursor.moveToNext()) {
+                result.add(new Bookmark(cursor.getLong(0), cursor.getString(1), cursor.getString(2),
+                        cursor.getLong(3)));
+            }
+        }
+        return result;
     }
 
     private static String cleanTitle(String title, String url) {

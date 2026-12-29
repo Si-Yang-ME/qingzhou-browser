@@ -34,6 +34,10 @@ final class TabsSheet {
 
         void onCloseTab(BrowserTab tab);
 
+        void onCloseOthers();
+
+        void onCloseAll();
+
         void onNewTab();
 
         void onDismiss();
@@ -64,6 +68,14 @@ final class TabsSheet {
 
         MaterialButton newTab = root.findViewById(R.id.btn_new_tab);
         newTab.setOnClickListener(v -> callbacks.onNewTab());
+        MaterialButton closeAll = root.findViewById(R.id.btn_close_all_tabs_sheet);
+        if (closeAll != null) {
+            closeAll.setOnClickListener(v -> callbacks.onCloseAll());
+        }
+        MaterialButton done = root.findViewById(R.id.btn_tabs_done);
+        if (done != null) {
+            done.setOnClickListener(v -> dismiss());
+        }
 
         dialog.setOnDismissListener(d -> callbacks.onDismiss());
         update(tabs, current);
@@ -129,6 +141,21 @@ final class TabsSheet {
             String closeLabel = context.getString(R.string.tabs_close_description, tab.displayTitle());
             holder.close.setContentDescription(closeLabel);
             holder.close.setOnClickListener(v -> callbacks.onCloseTab(tab));
+            holder.itemView.setOnLongClickListener(v -> {
+                android.widget.PopupMenu menu = new android.widget.PopupMenu(context, holder.itemView);
+                menu.getMenu().add(0, 1, 0, R.string.tabs_close_others);
+                menu.getMenu().add(0, 2, 1, R.string.action_close_all);
+                menu.setOnMenuItemClickListener(item -> {
+                    if (item.getItemId() == 1) {
+                        callbacks.onCloseOthers();
+                        return true;
+                    }
+                    callbacks.onCloseAll();
+                    return true;
+                });
+                menu.show();
+                return true;
+            });
         }
 
         @Override

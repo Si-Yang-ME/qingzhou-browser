@@ -166,4 +166,80 @@
     <string name="search_engine_baidu">百度</string>
     <string name="search_engine_google">Google</string>
     <string name="search_engine_duckduckgo">DuckDuckGo</string>
+
+    <!-- 1.2.0: iOS-inspired UI & expanded browser features -->
+    <string name="action_done">完成</string>
+    <string name="action_close_others">关闭其他标签页</string>
+    <string name="action_close_all">关闭全部</string>
+    <string name="action_print">打印 / 存为 PDF</string>
+    <string name="action_reader">阅读器模式</string>
+    <string name="action_reader_exit">退出阅读器</string>
+    <string name="action_read_later">加入稍后阅读</string>
+    <string name="action_text_size">网页字体大小</string>
+    <string name="action_incognito">无痕浏览</string>
+    <string name="action_privacy_report">隐私报告</string>
+    <string name="action_site_info">站点安全信息</string>
+    <string name="action_edit">编辑</string>
+    <string name="action_search_library">搜索书签与历史</string>
+    <string name="action_clear_history">清空历史</string>
+    <string name="action_open_background">后台打开</string>
+    <string name="action_copy_image_url">复制图片地址</string>
+    <string name="action_download_link">下载链接</string>
+    <string name="action_new_incognito_tab">新建无痕标签</string>
+    <string name="action_bookmarks_shortcut">书签与历史</string>
+
+    <string name="incognito_banner">无痕浏览 · 不保存历史与 Cookie</string>
+    <string name="incognito_exit">退出</string>
+    <string name="incognito_title">无痕标签页</string>
+    <string name="toast_incognito_entered">已进入无痕浏览</string>
+    <string name="toast_incognito_exited">已退出无痕浏览，浏览数据已清除</string>
+    <string name="incognito_save_unsupported">无痕模式下不会保存书签或阅读列表</string>
+
+    <string name="tabs_close_all">全部关闭</string>
+    <string name="tabs_close_others">关闭其他</string>
+    <string name="tabs_incognito_title">无痕标签页</string>
+
+    <string name="tab_read_later">稍后阅读</string>
+    <string name="empty_read_later_title">阅读列表为空</string>
+    <string name="empty_read_later_desc">在菜单中点击「加入稍后阅读」，即可保存网页稍后查看。</string>
+    <string name="toast_read_later_added">已加入稍后阅读</string>
+    <string name="toast_read_later_exists">该页面已在阅读列表中</string>
+    <string name="toast_read_later_removed">已从阅读列表移除</string>
+
+    <string name="text_size_dialog">网页字体大小</string>
+    <string name="text_size_label">当前：%1$d%%</string>
+    <string name="reader_unavailable">当前页面无法生成阅读视图</string>
+    <string name="reader_title_prefix">阅读器 · </string>
+    <string name="toast_print_failed">无法打印当前页面</string>
+    <string name="toast_pull_refresh">正在刷新页面</string>
+    <string name="toast_blocked_scheme">已拦截不安全的外部链接</string>
+
+    <string name="privacy_report_title">隐私报告</string>
+    <string name="privacy_report_message">自安装以来，轻舟浏览器已为你拦截 %1$d 次广告与追踪请求，并将 %2$d 次明文链接升级为 HTTPS。\n\n所有拦截规则与统计均保存在本机，不上传任何数据。</string>
+    <string name="site_info_title">站点安全信息</string>
+    <string name="site_info_https">使用 HTTPS 加密连接，网页内容在传输过程中受保护。</string>
+    <string name="site_info_http">使用未加密的 HTTP 连接，请勿在此类页面输入敏感信息。</string>
+    <string name="site_info_home">当前为本地起始页，不加载外部脚本，也不上传浏览数据。</string>
+    <string name="site_info_details">地址：%1$s\n第三方 Cookie：%2$s\n广告与追踪拦截：%3$s</string>
+    <string name="site_info_on">已阻止</string>
+    <string name="site_info_off">未阻止</string>
+
+    <string name="settings_text_size_title">网页字体大小</string>
+    <string name="settings_text_size_desc">按比例缩放网页文字，当前 %1$d%%</string>
+    <string name="settings_tracker_title">拦截广告与追踪器</string>
+    <string name="settings_tracker_desc">阻止已知广告与统计域名加载，减少干扰</string>
+    <string name="settings_https_title">HTTPS 优先</string>
+    <string name="settings_https_desc">优先尝试加密连接，失败时自动回退</string>
+    <string name="settings_darkening_title">网页深色化</string>
+    <string name="settings_darkening_desc">在深色模式下自动适配未支持深色的网页</string>
+    <string name="settings_autofill_title">表单自动填充</string>
+    <string name="settings_autofill_desc">关闭后网页不会保存或自动填入表单信息</string>
+    <string name="settings_privacy_report">查看隐私报告</string>
+    <string name="history_clear_confirm_title">清空历史记录？</string>
+    <string name="history_clear_confirm_message">将删除全部浏览历史，书签与阅读列表不受影响。</string>
+    <string name="history_clear_done">历史记录已清空</string>
+    <string name="edit_bookmark_title">编辑书签</string>
+    <string name="edit_hint_title">名称</string>
+    <string name="edit_hint_url">网址</string>
+    <string name="toast_invalid_url">请输入有效的 http/https 网址</string>
 </resources>

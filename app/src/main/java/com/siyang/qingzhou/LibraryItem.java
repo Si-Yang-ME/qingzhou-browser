@@ -6,6 +6,7 @@ public final class LibraryItem {
     public static final int TYPE_BOOKMARK = 0;
     public static final int TYPE_HISTORY = 1;
     public static final int TYPE_DOWNLOAD = 2;
+    public static final int TYPE_READ_LATER = 3;
 
     public final int type;
     public final long id;
@@ -32,6 +33,10 @@ public final class LibraryItem {
 
     public static LibraryItem history(HistoryItem history, String subtitle) {
         return new LibraryItem(TYPE_HISTORY, history.id, history.title, subtitle, history.url, "", -1);
+    }
+
+    public static LibraryItem readLater(Bookmark item, String subtitle) {
+        return new LibraryItem(TYPE_READ_LATER, item.id, item.title, subtitle, item.url, "", -1);
     }
 
     public static LibraryItem download(long id, String title, String subtitle, String mime, int status) {

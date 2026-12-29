@@ -11,26 +11,89 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
-        android:minHeight="56dp"
+        android:background="@color/qz_bar_bg"
+        android:minHeight="52dp"
         app:navigationContentDescription="@string/action_back"
         app:navigationIcon="@drawable/ic_back"
-        app:navigationIconTint="?attr/colorOnSurface"
-        app:title="@string/library_title"
-        app:titleTextColor="?attr/colorOnSurface" />
+        app:navigationIconTint="?attr/colorPrimary"
+        app:title="" />
+
+    <TextView
+        style="@style/Widget.Qingzhou.LargeTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginBottom="10dp"
+        android:text="@string/library_title" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_address_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_search"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <EditText
+                android:id="@+id/library_search"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@null"
+                android:hint="@string/action_search_library"
+                android:imeOptions="actionSearch|flagNoExtractUi"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingEnd="12dp"
+                android:singleLine="true"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_clear_history"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:text="@string/action_clear_history"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tab_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
+        android:background="@color/qz_bar_bg"
         app:tabGravity="fill"
         app:tabIndicatorColor="?attr/colorPrimary"
         app:tabIndicatorFullWidth="false"
+        app:tabIndicatorHeight="2.5dp"
         app:tabMode="fixed"
         app:tabRippleColor="?attr/colorPrimaryContainer"
-        app:tabSelectedTextColor="?attr/colorOnSurface"
+        app:tabSelectedTextColor="?attr/colorPrimary"
         app:tabTextColor="?attr/colorOnSurfaceVariant" />
+
+    <View style="@style/Widget.Qingzhou.Separator" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -43,7 +106,7 @@
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:paddingStart="@dimen/library_horizontal_padding"
-            android:paddingTop="8dp"
+            android:paddingTop="10dp"
             android:paddingEnd="@dimen/library_horizontal_padding"
             android:paddingBottom="20dp" />
 
@@ -60,7 +123,7 @@
                 android:id="@+id/empty_icon"
                 android:layout_width="56dp"
                 android:layout_height="56dp"
-                android:alpha="0.6"
+                android:alpha="0.5"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_bookmark"
                 app:tint="?attr/colorOnSurfaceVariant" />
@@ -72,7 +135,7 @@
                 android:layout_marginTop="16dp"
                 android:gravity="center"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="18sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView

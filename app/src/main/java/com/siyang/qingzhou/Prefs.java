@@ -28,6 +28,13 @@ public final class Prefs {
     private static final String KEY_UPDATE_DOWNLOAD_ID = "update_download_id";
     private static final String KEY_LAST_UPDATE_CHECK = "last_update_check";
     private static final String KEY_THEME_MODE = "theme_mode";
+    private static final String KEY_TEXT_ZOOM = "text_zoom_percent";
+    private static final String KEY_BLOCK_TRACKERS = "block_trackers";
+    private static final String KEY_HTTPS_FIRST = "https_first";
+    private static final String KEY_SAVE_FORM_DATA = "save_form_data";
+    private static final String KEY_WEB_DARKENING = "web_darkening";
+    private static final String KEY_BLOCKED_REQUESTS = "blocked_requests";
+    private static final String KEY_HTTPS_UPGRADES = "https_upgrades";
 
     private static final int MAX_STORED_DOWNLOAD_IDS = 100;
 
@@ -153,6 +160,72 @@ public final class Prefs {
 
     public void setThemeMode(int mode) {
         prefs.edit().putInt(KEY_THEME_MODE, mode >= 0 && mode <= 2 ? mode : 0).apply();
+    }
+
+    /** WebView text zoom percentage, clamped to 50..200 in 25% steps. */
+    public int textZoomPercent() {
+        int value = prefs.getInt(KEY_TEXT_ZOOM, 100);
+        if (value < 50) {
+            return 50;
+        }
+        if (value > 200) {
+            return 200;
+        }
+        return ((value + 12) / 25) * 25;
+    }
+
+    public void setTextZoomPercent(int value) {
+        int clamped = Math.max(50, Math.min(200, value));
+        clamped = ((clamped + 12) / 25) * 25;
+        prefs.edit().putInt(KEY_TEXT_ZOOM, clamped).apply();
+    }
+
+    public boolean blockTrackers() {
+        return prefs.getBoolean(KEY_BLOCK_TRACKERS, true);
+    }
+
+    public void setBlockTrackers(boolean value) {
+        prefs.edit().putBoolean(KEY_BLOCK_TRACKERS, value).apply();
+    }
+
+    public boolean httpsFirst() {
+        return prefs.getBoolean(KEY_HTTPS_FIRST, true);
+    }
+
+    public void setHttpsFirst(boolean value) {
+        prefs.edit().putBoolean(KEY_HTTPS_FIRST, value).apply();
+    }
+
+    public boolean saveFormData() {
+        return prefs.getBoolean(KEY_SAVE_FORM_DATA, false);
+    }
+
+    public void setSaveFormData(boolean value) {
+        prefs.edit().putBoolean(KEY_SAVE_FORM_DATA, value).apply();
+    }
+
+    public boolean webDarkening() {
+        return prefs.getBoolean(KEY_WEB_DARKENING, true);
+    }
+
+    public void setWebDarkening(boolean value) {
+        prefs.edit().putBoolean(KEY_WEB_DARKENING, value).apply();
+    }
+
+    public long blockedRequests() {
+        return prefs.getLong(KEY_BLOCKED_REQUESTS, 0L);
+    }
+
+    public void incrementBlockedRequests() {
+        prefs.edit().putLong(KEY_BLOCKED_REQUESTS, blockedRequests() + 1).apply();
+    }
+
+    public long httpsUpgrades() {
+        return prefs.getLong(KEY_HTTPS_UPGRADES, 0L);
+    }
+
+    public void incrementHttpsUpgrades() {
+        prefs.edit().putLong(KEY_HTTPS_UPGRADES, httpsUpgrades() + 1).apply();
     }
 
     /** DownloadManager ids created by this app, oldest first. */

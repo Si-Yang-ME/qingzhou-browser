@@ -14,6 +14,8 @@ final class BrowserTab {
     Bitmap favicon;
     boolean loaded;
     boolean home;
+    boolean reader;
+    String readerOriginUrl;
     PageError error;
     boolean destroyed;
 
