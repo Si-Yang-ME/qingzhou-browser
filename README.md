@@ -30,7 +30,7 @@
 | 页内查找 | 调用 `WebView.findAllAsync`，上一个/下一个、匹配计数、关键词高亮 |
 | 分享与外链 | 系统分享面板分享当前链接；用外部浏览器打开当前页面（可配置） |
 | 下载 | 基于 `DownloadManager`，通知栏进度、完成后点击打开；透传 UA 与 Cookie；兼容 Scoped Storage |
-| 自动更新 | 每次启动从 GitHub Releases 检查稳定版；菜单与设置页支持手动检查；发现新版本弹窗提示，下载 APK 后经 FileProvider 拉起系统安装器；可在设置中关闭自动检查 |
+| 自动更新 | 每次启动从 GitHub Releases 检查稳定版；菜单与设置页支持手动检查；发现新版本弹窗提示，下载 APK 后校验签名证书与当前应用一致，再经 FileProvider 拉起系统安装器；可在设置中关闭自动检查 |
 | 上传 | `WebChromeClient.onShowFileChooser` + `ActivityResultLauncher` 接入系统文件选择器 |
 | 弹窗 | 支持 `target="_blank"` 与 `window.open`，且仅响应用户手势（避免恶意自动弹窗） |
 
@@ -48,7 +48,7 @@
 
 - 每次启动异步查询 `https://api.github.com/repos/Si-Yang-ME/qingzhou-browser/releases/latest`，只接受稳定版（跳过草稿与预发布）；网络异常时静默跳过，不打扰浏览。
 - 标签遵循 Linux 内核风格 `v<主版本>.<次版本>[.<补丁>]`：初始版本省略补丁位 `0`（如 `v1.0`、`v1.1`），补丁版本写 `v1.1.1`，候选版本写 `v1.2-rc1` 且不会触发更新提示。
-- 发现更新时弹窗展示版本号与更新日志，点击下载后由 `DownloadManager` 下载到应用外部私有目录，完成后经 `FileProvider` 拉起系统安装器；仅接受本项目 GitHub Releases 的 HTTPS APK 链接。
+- 发现更新时弹窗展示版本号与更新日志，点击下载后由 `DownloadManager` 下载到应用外部私有目录；仅接受本项目 GitHub Releases 的 HTTPS APK 链接，并在安装前通过 `PackageManager.getPackageArchiveInfo` 验证 v2/v3 签名证书与当前应用一致，不匹配则删除安装包并提示，经 `FileProvider` 拉起系统安装器。
 - 主菜单与设置页均提供“检查更新”，可在设置中关闭“启动时自动检查更新”。
 
 ### 1.2.0 新增功能（iOS 风格改版）
@@ -71,6 +71,12 @@
 | 资料页增强 | 书签/历史/阅读列表关键词搜索、书签重命名与改 URL、一键清空历史 |
 | 桌面快捷方式 | 长按应用图标可新建标签、打开书签/历史、进入设置 |
 | 更多隐私设置 | 表单自动填充开关、网页深色化开关、拦截广告与追踪器开关、HTTPS 优先开关 |
+
+### 1.2.1 正式签名与更新安全
+
+- 发布包使用 `si-yang-me` 的 Android 发布密钥签名（RSA 4096，v2/v3 APK Signature Scheme），证书 SHA-256：`d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44`。
+- 应用内自动更新在安装前校验下载 APK 的签名证书与当前应用一致，拒绝安装未签名、被篡改或使用其他证书签名的包。
+- 从早期 Debug 签名版升级到正式签名版需先卸载旧版一次（Android 签名限制）；此后同证书版本可无缝自动更新。
 
 ### 多端自适应
 | 断点 / 形态 | 布局资源 | 导航方式 | 说明 |
@@ -155,7 +161,8 @@ qingzhou-browser/
 │       │       ├── values/ values-night/    # 颜色、主题、字号、字符串
 │       │       ├── values-sw600dp/          # 大屏尺寸
 │       │       └── values-sw900dp/          # 宽屏尺寸
-│       └── test/java/com/siyang/qingzhou/   # 7 个测试类，40 个单元测试
+│       │   └── ApkSignature.java        # 更新包签名证书一致性校验
+│       └── test/java/com/siyang/qingzhou/   # 8 个测试类，43 个单元测试
 ├── docs/ui-preview.png
 ├── gradle/wrapper/                          # Gradle 8.9 Wrapper
 ├── build.gradle
@@ -186,15 +193,30 @@ qingzhou-browser/
 # 3. Lint 静态检查
 ./gradlew lintDebug
 # 报告：app/build/reports/lint-results-debug.html
+
+# 4. 正式签名发布包（需先配置本地签名密钥）
+./gradlew assembleRelease
+# 产物：app/build/outputs/apk/release/app-release.apk
 ```
 
 安装到已连接的设备或模拟器：
 
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+# 或安装正式签名版
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-> **发布包说明**：仓库内未包含签名密钥与正式签名 APK（`.gitignore` 亦忽略 `*.apk` / `*.jks`）。如需对外分发，请在 `app/build.gradle` 中配置自己的 `signingConfigs` 后执行 `./gradlew assembleRelease`，密钥请自行妥善保管、切勿提交。
+> **发布签名说明**：正式签名密钥不写入仓库（`.gitignore` 忽略 `*.jks` / `local.properties`）。在本机 `local.properties` 中配置以下四项即可生成 `si-yang-me` 签名的 release 包，也可用对应的 `QZ_*` 环境变量：
+>
+> ```properties
+> qz.keystore.path=/path/to/qingzhou-browser-release.jks
+> qz.keystore.password=...
+> qz.key.alias=si-yang-me
+> qz.key.password=...
+> ```
+>
+> 密钥请**务必长期备份**：Android 仅允许同一签名证书的版本覆盖安装，丢失密钥将导致后续无法推送更新。未配置上述属性时 `assembleRelease` 仍可构建，但产物为未签名包。
 
 ### 首次联网与仓库配置
 工程使用标准 `google()` / `mavenCentral()` / `gradlePluginPortal()` 仓库，首次构建需要联网下载 Gradle 8.9、AGP 与 AndroidX 依赖。工程未在 `local.properties` 中硬编码 SDK 路径，请由本机 `ANDROID_HOME` 或 Android Studio 自动生成。
@@ -207,8 +229,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 | 检查项 | 结果 |
 | --- | --- |
-| `assembleDebug` | 构建成功，生成约 5.7 MB 的 Debug APK；包名 `com.siyang.qingzhou`，`versionName 1.2.0`（`versionCode 3`） |
-| `testDebugUnitTest` | **40 个单元测试全部通过**（7 个测试类） |
+| `assembleDebug` | 构建成功，生成约 5.7 MB 的 Debug APK |
+| `assembleRelease` | 构建成功，生成约 4.7 MB 的 `si-yang-me` 正式签名 APK；`apksigner verify` 通过 v2/v3 签名方案；包名 `com.siyang.qingzhou`，`versionName 1.2.1`（`versionCode 4`） |
+| `testDebugUnitTest` | **43 个单元测试全部通过**（8 个测试类） |
 | `lintDebug` | **0 Error**（仍保留少量 Warning，主要是未用资源、SmallSp、Overdraw 等样式建议） |
 
 单元测试覆盖：
@@ -219,6 +242,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - `UpdateCheckerTest`（7）：Linux 风格版本比较、`-rc` 预发布排除、非法标签拒绝、GitHub Releases JSON 解析、草稿/预发布过滤、非 HTTPS 或外部域名 APK 拒绝。
 - `UrlSafetyTest`（4）：外链协议白名单、追踪域名匹配、公网 HTTP→HTTPS 升级与本机地址豁免、`hostOf` 与私有网段判断。
 - `ReaderModeTest`（4）：标题提取、脚本/样式/导航剥离、源码文本转义防 XSS、过短页面拒绝。
+- `ApkSignatureTest`（3）：SHA-256 指纹计算、未签名/缺失文件拒绝、真实 JAR 签名证书提取与篡改检测。
 
 **验证边界**：当前构建环境为无图形界面的 Linux 容器，未连接 Android 真机或模拟器，因此上述结果来自编译、JVM 单元测试与 Android Lint，**尚未进行真机交互与多设备界面实测**。
 
@@ -229,8 +253,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - 仅支持 `http` / `https` 网页；`file://` 与 `content://` 页面不对网页开放（出于安全考虑）。
 - 未实现书签导入/导出、密码管理、多窗口分屏与桌面小组件。
 - 追踪拦截采用内置静态域名列表，不含规则订阅与自定义规则界面；阅读器模式基于本地正文提取，对复杂动态页面可能无法生成阅读视图。
-- 自动更新依赖 GitHub Releases 网络可达，且安装时需允许“安装未知应用”；Debug 签名包与后续正式签名包之间不能直接覆盖安装。
-- 下载记录仅保留最近 100 条 ID；历史仅保留最近 1000 条；发布版签名与混淆需自行配置。
+- 自动更新依赖 GitHub Releases 网络可达，且安装时需允许“安装未知应用”；安装前会校验下载 APK 的签名证书与当前应用一致。
+- 从 v1.0 / v1.2 等 **Debug 签名版**升级到 v1.2.1 及之后的 **正式签名版**时，Android 不允许跨签名覆盖安装，需先卸载旧版一次；此后同一 `si-yang-me` 密钥签名的版本可正常自动更新。
+- 下载记录仅保留最近 100 条 ID；历史仅保留最近 1000 条；发布版未启用代码混淆。
 - 手表界面以 Wear 独立应用方式声明（`com.google.android.wearable.standalone=true`），但仍使用完整 APK 内置的 WebView，实际体验取决于手表设备的 WebView 支持情况。
 
 ---

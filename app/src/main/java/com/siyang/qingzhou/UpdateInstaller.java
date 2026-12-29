@@ -92,6 +92,15 @@ public final class UpdateInstaller {
             return;
         }
         prefs.setUpdateDownloadId(-1);
+        if (!ApkSignature.matchesInstalledApp(context, file)) {
+            // Only install APKs signed with the same certificate as the running app. This blocks
+            // tampered downloads and makes the debug -> release signing migration explicit.
+            if (!file.delete()) {
+                file.setWritable(false);
+            }
+            Toast.makeText(context, R.string.update_signature_mismatch, Toast.LENGTH_LONG).show();
+            return;
+        }
         launchInstaller(context, file);
     }
 

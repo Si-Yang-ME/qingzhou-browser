@@ -2,6 +2,19 @@ plugins {
     id 'com.android.application'
 }
 
+// Release signing is configured through local.properties (never committed) or environment
+// variables. When absent, release builds remain unsigned so a fresh clone still builds.
+def localSigning = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localSigning.load(it) }
+}
+def keystorePath = localSigning.getProperty('qz.keystore.path') ?: System.getenv('QZ_KEYSTORE_PATH')
+def keystorePass = localSigning.getProperty('qz.keystore.password') ?: System.getenv('QZ_KEYSTORE_PASSWORD')
+def releaseKeyAlias = localSigning.getProperty('qz.key.alias') ?: System.getenv('QZ_KEY_ALIAS')
+def keyPass = localSigning.getProperty('qz.key.password') ?: System.getenv('QZ_KEY_PASSWORD')
+def hasReleaseSigning = keystorePath && keystorePass && releaseKeyAlias && keyPass && file(keystorePath).exists()
+
 android {
     namespace 'com.siyang.qingzhou'
     compileSdk 35
@@ -10,15 +23,32 @@ android {
         applicationId 'com.siyang.qingzhou'
         minSdk 26
         targetSdk 35
-            versionCode 3
-            versionName '1.2.0'
+        versionCode 4
+        versionName '1.2.1'
         vectorDrawables.useSupportLibrary = true
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(keystorePath)
+                storePassword keystorePass
+                keyAlias releaseKeyAlias
+                keyPassword keyPass
+                // v2/v3 APK Signature Scheme; the in-app updater verifies via PackageManager.
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
