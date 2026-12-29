@@ -89,6 +89,9 @@ public final class UrlUtils {
         } else if (value.startsWith("http://")) {
             value = value.substring("http://".length());
         }
+        if (value.isEmpty()) {
+            return url.trim();
+        }
         if (value.startsWith("www.")) {
             value = value.substring(4);
         }

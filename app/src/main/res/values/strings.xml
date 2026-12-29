@@ -34,6 +34,8 @@
     <string name="action_previous">上一个</string>
     <string name="action_next">下一个</string>
     <string name="action_panel">侧边栏</string>
+    <string name="action_copy_link">复制链接</string>
+    <string name="action_check_update">检查更新</string>
     <string name="choose_file">选择文件</string>
 
     <string name="bookmark_add">添加到书签</string>
@@ -105,6 +107,15 @@
     <string name="settings_section_general">通用</string>
     <string name="settings_search_engine">默认搜索引擎</string>
     <string name="settings_search_engine_dialog">选择搜索引擎</string>
+    <string name="settings_theme">外观主题</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_section_updates">更新</string>
+    <string name="settings_auto_update_title">启动时自动检查更新</string>
+    <string name="settings_auto_update_desc">每次启动从 GitHub Releases 检查稳定版</string>
+    <string name="settings_check_update_title">检查更新</string>
+    <string name="settings_check_update_desc">当前版本 %1$s</string>
     <string name="settings_section_privacy">隐私与安全</string>
     <string name="settings_history_title">保存浏览历史</string>
     <string name="settings_history_desc">关闭后不再记录新访问的网页</string>
@@ -129,6 +140,16 @@
     <string name="settings_about_desc">版本 %1$s</string>
     <string name="settings_about_message">轻舟浏览器 %1$s\n\n一个使用 Java 与 Android View 编写的轻量浏览器示例：多标签、书签、历史、下载、页面查找、桌面模式和自适应布局。\n\n网页由系统 Android WebView 渲染；应用不收集、不上传任何个人数据。</string>
     <string name="settings_made_with">使用 Android View 构建</string>
+
+    <string name="update_found_title">发现新版本 %1$s</string>
+    <string name="update_found_message">%1$s\n\n更新内容：\n%2$s</string>
+    <string name="update_download_title">轻舟浏览器更新</string>
+    <string name="update_download_started">已开始下载更新，完成后将提示安装</string>
+    <string name="update_download_failed">更新下载失败，请稍后重试</string>
+    <string name="update_allow_install">请在系统设置中允许安装未知应用，再点击下载通知安装</string>
+    <string name="update_install_manual">请点击下载通知完成安装</string>
+    <string name="update_no_update">当前已是最新版本</string>
+    <string name="update_check_failed">检查更新失败，请检查网络后重试</string>
 
     <string name="side_bookmarks">书签</string>
     <string name="side_recent">最近访问</string>

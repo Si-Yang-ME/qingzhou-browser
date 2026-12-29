@@ -24,6 +24,10 @@ public final class Prefs {
     private static final String KEY_DOWNLOAD_IDS = "download_ids";
     private static final String KEY_DATA_RESET_VERSION = "data_reset_version";
     private static final String KEY_DATA_RESET_PENDING = "data_reset_pending";
+    private static final String KEY_AUTO_CHECK_UPDATES = "auto_check_updates";
+    private static final String KEY_UPDATE_DOWNLOAD_ID = "update_download_id";
+    private static final String KEY_LAST_UPDATE_CHECK = "last_update_check";
+    private static final String KEY_THEME_MODE = "theme_mode";
 
     private static final int MAX_STORED_DOWNLOAD_IDS = 100;
 
@@ -114,6 +118,41 @@ public final class Prefs {
 
     public void setDataResetPending(boolean pending) {
         prefs.edit().putBoolean(KEY_DATA_RESET_PENDING, pending).apply();
+    }
+
+    public boolean autoCheckUpdates() {
+        return prefs.getBoolean(KEY_AUTO_CHECK_UPDATES, true);
+    }
+
+    public void setAutoCheckUpdates(boolean value) {
+        prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATES, value).apply();
+    }
+
+    /** DownloadManager id of the in-progress update APK, or -1. */
+    public long updateDownloadId() {
+        return prefs.getLong(KEY_UPDATE_DOWNLOAD_ID, -1L);
+    }
+
+    public void setUpdateDownloadId(long id) {
+        prefs.edit().putLong(KEY_UPDATE_DOWNLOAD_ID, id).apply();
+    }
+
+    public long lastUpdateCheckAt() {
+        return prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L);
+    }
+
+    public void setLastUpdateCheckAt(long timestamp) {
+        prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, timestamp).apply();
+    }
+
+    /** 0 = follow system, 1 = light, 2 = dark. */
+    public int themeMode() {
+        int mode = prefs.getInt(KEY_THEME_MODE, 0);
+        return (mode >= 0 && mode <= 2) ? mode : 0;
+    }
+
+    public void setThemeMode(int mode) {
+        prefs.edit().putInt(KEY_THEME_MODE, mode >= 0 && mode <= 2 ? mode : 0).apply();
     }
 
     /** DownloadManager ids created by this app, oldest first. */

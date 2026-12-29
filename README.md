@@ -30,6 +30,7 @@
 | 页内查找 | 调用 `WebView.findAllAsync`，上一个/下一个、匹配计数、关键词高亮 |
 | 分享与外链 | 系统分享面板分享当前链接；用外部浏览器打开当前页面（可配置） |
 | 下载 | 基于 `DownloadManager`，通知栏进度、完成后点击打开；透传 UA 与 Cookie；兼容 Scoped Storage |
+| 自动更新 | 每次启动从 GitHub Releases 检查稳定版；菜单与设置页支持手动检查；发现新版本弹窗提示，下载 APK 后经 FileProvider 拉起系统安装器；可在设置中关闭自动检查 |
 | 上传 | `WebChromeClient.onShowFileChooser` + `ActivityResultLauncher` 接入系统文件选择器 |
 | 弹窗 | 支持 `target="_blank"` 与 `window.open`，且仅响应用户手势（避免恶意自动弹窗） |
 
@@ -39,8 +40,15 @@
 | 书签 | SQLite 持久化、标题与 URL 去重、可重命名、可一键收藏/取消 |
 | 历史 | SQLite UPSERT 记录访问次数，自动保留最近 1000 条，支持逐条删除与清空 |
 | 下载记录 | 记录最近 100 个下载任务 ID，在“下载”页展示进度、大小与时间 |
-| 设置 | 搜索引擎（必应 / 百度 / Google / DuckDuckGo）、保存历史、阻止第三方 Cookie、桌面模式、页面缩放、无图模式、安全浏览 |
+| 设置 | 搜索引擎（必应 / 百度 / Google / DuckDuckGo）、外观主题（跟随系统 / 浅色 / 深色）、保存历史、阻止第三方 Cookie、桌面模式、页面缩放、无图模式、安全浏览、启动自动检查更新 |
 | 数据清理 | 一键清除 Cookie、WebStorage、表单数据、HTTP 认证信息、历史与标签缓存 |
+
+### 自动更新（v1.1.0 起）
+
+- 每次启动异步查询 `https://api.github.com/repos/Si-Yang-ME/qingzhou-browser/releases/latest`，只接受稳定版（跳过草稿与预发布）；网络异常时静默跳过，不打扰浏览。
+- 标签遵循 Linux 内核风格 `v<主版本>.<次版本>[.<补丁>]`：初始版本省略补丁位 `0`（如 `v1.0`、`v1.1`），补丁版本写 `v1.1.1`，候选版本写 `v1.2-rc1` 且不会触发更新提示。
+- 发现更新时弹窗展示版本号与更新日志，点击下载后由 `DownloadManager` 下载到应用外部私有目录，完成后经 `FileProvider` 拉起系统安装器；仅接受本项目 GitHub Releases 的 HTTPS APK 链接。
+- 主菜单与设置页均提供“检查更新”，可在设置中关闭“启动时自动检查更新”。
 
 ### 多端自适应
 | 断点 / 形态 | 布局资源 | 导航方式 | 说明 |
@@ -52,7 +60,7 @@
 
 补充说明：
 - 系统栏通过 `WindowCompat.setDecorFitsSystemWindows(false)` + `WindowInsetsCompat` 处理，适配刘海/挖孔屏与手势导航，并随深浅色切换状态栏图标。
-- 使用 Material 3 DayNight 主题；Android 12+ 自动启用动态取色（DynamicColors）。
+- 使用 Material 3 DayNight 主题；支持“跟随系统 / 浅色 / 深色”手动切换，切换后本地起始页即时刷新；Android 12+ 自动启用动态取色（DynamicColors）。
 - 字号、触控尺寸、边距通过 `values` / `values-sw600dp` / `values-sw900dp` 的 `dimens.xml` 分级放大。
 
 ### 安全与隐私
@@ -105,17 +113,22 @@ qingzhou-browser/
 │       │   │   ├── Prefs.java               # SharedPreferences 封装
 │       │   │   ├── BrowserDatabase.java     # 书签与历史 SQLite
 │       │   │   ├── Bookmark / HistoryItem / LibraryItem.java
-│       │   │   ├── UiUtils.java             # Edge-to-Edge、手表判断、格式化
-│       │   │   └── QingzhouApp.java         # Application：动态取色
+│       │   │   ├── UiUtils.java             # Edge-to-Edge、主题模式、手表判断、格式化
+│       │   │   ├── UpdateChecker.java       # GitHub Releases 检查与版本比较
+│       │   │   ├── UpdateInfo.java          # 更新信息模型
+│       │   │   ├── UpdateInstaller.java     # 更新 APK 下载与安装
+│       │   │   ├── UpdateDownloadReceiver.java # 更新下载完成广播
+│       │   │   └── QingzhouApp.java         # Application：主题与动态取色
 │       │   └── res/
 │       │       ├── layout/                  # 默认手机 + 手表 + 公共子布局
 │       │       ├── layout-sw600dp/          # 折叠屏 / 小平板：导航轨
 │       │       ├── layout-sw900dp/          # 平板 / 宽屏：三栏
 │       │       ├── drawable/                # 自绘矢量图标与背景
+│       │       ├── xml/                     # FileProvider 更新文件路径
 │       │       ├── values/ values-night/    # 颜色、主题、字号、字符串
 │       │       ├── values-sw600dp/          # 大屏尺寸
 │       │       └── values-sw900dp/          # 宽屏尺寸
-│       └── test/java/com/siyang/qingzhou/   # 4 个测试类，25 个单元测试
+│       └── test/java/com/siyang/qingzhou/   # 5 个测试类，32 个单元测试
 ├── docs/ui-preview.png
 ├── gradle/wrapper/                          # Gradle 8.9 Wrapper
 ├── build.gradle
@@ -167,8 +180,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 | 检查项 | 结果 |
 | --- | --- |
-| `assembleDebug` | 构建成功，生成约 6.6 MB 的 Debug APK；包名 `com.siyang.qingzhou`，`versionName 1.0.0` |
-| `testDebugUnitTest` | **25 个单元测试全部通过**（4 个测试类） |
+| `assembleDebug` | 构建成功，生成约 5.6 MB 的 Debug APK；包名 `com.siyang.qingzhou`，`versionName 1.1.0`（`versionCode 2`） |
+| `testDebugUnitTest` | **32 个单元测试全部通过**（5 个测试类） |
 | `lintDebug` | **0 Error**（仍保留少量 Warning，主要是未用资源、SmallSp、Overdraw 等样式建议） |
 
 单元测试覆盖：
@@ -176,6 +189,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - `SearchEngineTest`（4）：ID 解析与未知回退、中文查询编码、各引擎查询参数、搜索地址合法性。
 - `HomePageTest`（5）：无脚本与 CSP、表单 `GET` 提交、百度 `wd` 参数、深色模式类名、书签标题/URL 转义、非 Web 书签过滤、空标题回退。
 - `TabStoreTest`（5）：序列化往返、损坏 JSON 容错、越界索引夹紧与非法条目跳过、标签数量上限、空标题处理。
+- `UpdateCheckerTest`（7）：Linux 风格版本比较、`-rc` 预发布排除、非法标签拒绝、GitHub Releases JSON 解析、草稿/预发布过滤、非 HTTPS 或外部域名 APK 拒绝。
 
 **验证边界**：当前构建环境为无图形界面的 Linux 容器，未连接 Android 真机或模拟器，因此上述结果来自编译、JVM 单元测试与 Android Lint，**尚未进行真机交互与多设备界面实测**。
 
@@ -186,7 +200,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - 仅支持 `http` / `https` 网页；`file://` 与 `content://` 页面不对网页开放（出于安全考虑）。
 - 未实现书签导入/导出、阅读模式、广告拦截、密码管理与多窗口分屏。
 - 下载记录仅保留最近 100 条 ID；历史仅保留最近 1000 条。
-- 不包含自动更新机制；发布版签名与混淆需自行配置。
+- 自动更新仅面向 GitHub Releases 的 HTTPS APK 资产，首次安装更新需在系统设置中允许“安装未知应用”；发布版签名与混淆需自行配置。
 - 手表界面以 Wear 独立应用方式声明（`com.google.android.wearable.standalone=true`），但仍使用完整 APK 内置的 WebView，实际体验取决于手表设备的 WebView 支持情况。
 
 ---

@@ -6,7 +6,9 @@ import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -92,7 +94,10 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean watchLayout;
     private boolean findBarVisible;
+    private boolean appliedNightMode;
+    private boolean updateReceiverRegistered;
     private int lastProgress = 100;
+    private final UpdateDownloadReceiver updateDownloadReceiver = new UpdateDownloadReceiver();
 
     private View root;
     private EditText urlBar;
@@ -218,6 +223,11 @@ public class MainActivity extends AppCompatActivity {
         // A VIEW intent (link tapped in another app) opens in a new tab; a cold start with no
         // saved tabs uses it as the first tab.
         openSavedTabs(extractWebUrl(getIntent()));
+
+        appliedNightMode = UiUtils.isNightMode(this);
+        if (prefs.autoCheckUpdates() && hasNetwork()) {
+            checkForUpdates(false);
+        }
     }
 
     @Override
@@ -245,6 +255,21 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!updateReceiverRegistered) {
+            ContextCompat.registerReceiver(this, updateDownloadReceiver,
+                    new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
+            updateReceiverRegistered = true;
+        }
+        boolean night = UiUtils.isNightMode(this);
+        if (night != appliedNightMode) {
+            appliedNightMode = night;
+            for (BrowserTab tab : tabs) {
+                if (tab.home && !tab.destroyed) {
+                    loadInto(tab, UrlUtils.HOME);
+                }
+            }
+        }
         applyPrefsIfChanged();
         updateUiForCurrentTab();
         renderSidePanel();
@@ -254,6 +279,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (updateReceiverRegistered) {
+            unregisterReceiver(updateDownloadReceiver);
+            updateReceiverRegistered = false;
+        }
         saveTabs();
         CookieManager.getInstance().flush();
     }
@@ -1155,6 +1184,10 @@ public class MainActivity extends AppCompatActivity {
             newTab(UrlUtils.HOME, true);
             return true;
         }
+        if (id == R.id.action_copy_link) {
+            copyCurrentLink();
+            return true;
+        }
         if (id == R.id.action_share) {
             shareCurrent();
             return true;
@@ -1180,6 +1213,10 @@ public class MainActivity extends AppCompatActivity {
             openLibrary(LibraryActivity.TAB_BOOKMARKS);
             return true;
         }
+        if (id == R.id.action_check_update) {
+            checkForUpdates(true);
+            return true;
+        }
         if (id == R.id.action_settings) {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
@@ -1193,6 +1230,52 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean hasShareablePage() {
         return current != null && !current.home && UrlUtils.isWebUrl(current.url);
+    }
+
+    private void copyCurrentLink() {
+        if (!hasShareablePage()) {
+            Toast.makeText(this, R.string.toast_no_share_url, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null) {
+            return;
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText(current.displayTitle(), current.url));
+        Toast.makeText(this, R.string.toast_copy, Toast.LENGTH_SHORT).show();
+    }
+
+    private void checkForUpdates(boolean manual) {
+        UpdateChecker.checkAsync((info, networkError) -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            prefs.setLastUpdateCheckAt(System.currentTimeMillis());
+            if (info != null) {
+                showUpdateDialog(info);
+            } else if (manual) {
+                Toast.makeText(this,
+                        networkError ? R.string.update_check_failed : R.string.update_no_update,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void showUpdateDialog(UpdateInfo info) {
+        String notes = info.notes.trim();
+        if (notes.length() > 600) {
+            notes = notes.substring(0, 600) + "…";
+        }
+        if (notes.isEmpty()) {
+            notes = info.title.isEmpty() ? info.version : info.title;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.update_found_title, info.displayVersion()))
+                .setMessage(getString(R.string.update_found_message, info.displayVersion(), notes))
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.update_download_title,
+                        (dialog, which) -> UpdateInstaller.downloadAndInstall(this, info, prefs))
+                .show();
     }
 
     private void shareCurrent() {
@@ -1438,8 +1521,8 @@ public class MainActivity extends AppCompatActivity {
         String canonical = canonicalUrl(url);
         tab.url = canonical;
         tab.home = UrlUtils.isHomeUrl(canonical);
+        tab.error = null;
         if (tab == current) {
-            tab.error = null;
             dismissFindBar(true);
             hideError();
             lastProgress = 5;
@@ -1518,10 +1601,10 @@ public class MainActivity extends AppCompatActivity {
         }
         BrowserTab.PageError pageError = buildError(error.getErrorCode(), error.getDescription(), failed);
         tab.error = pageError;
-        if (progressBar != null) {
-            progressBar.setVisibility(View.INVISIBLE);
-        }
         if (tab == current) {
+            if (progressBar != null) {
+                progressBar.setVisibility(View.INVISIBLE);
+            }
             showError(pageError);
             updateNavButtons();
             refreshTabsSheet();
@@ -1616,6 +1699,11 @@ public class MainActivity extends AppCompatActivity {
         if ("intent".equals(scheme)) {
             try {
                 Intent intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME);
+                Uri target = intent.getData();
+                if (target != null && !UrlUtils.isWebUrl(target.toString())) {
+                    // Never let an intent: URL bypass our non-http(s) scheme restrictions.
+                    return true;
+                }
                 intent.addCategory(Intent.CATEGORY_BROWSABLE);
                 intent.setComponent(null);
                 intent.setSelector(null);

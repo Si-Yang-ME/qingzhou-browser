@@ -4,6 +4,9 @@
         android:id="@+id/action_new_tab"
         android:title="@string/action_new_tab" />
     <item
+        android:id="@+id/action_copy_link"
+        android:title="@string/action_copy_link" />
+    <item
         android:id="@+id/action_share"
         android:title="@string/action_share" />
     <item
@@ -22,6 +25,9 @@
     <item
         android:id="@+id/action_library"
         android:title="@string/action_library" />
+    <item
+        android:id="@+id/action_check_update"
+        android:title="@string/action_check_update" />
     <item
         android:id="@+id/action_settings"
         android:title="@string/action_settings" />

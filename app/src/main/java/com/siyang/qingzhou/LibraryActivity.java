@@ -26,7 +26,6 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /** Library screen with three tabs: bookmarks, history and downloads. */
@@ -266,8 +265,8 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
             // The download database can be unavailable in restricted profiles; show an empty list.
             return new ArrayList<>();
         }
-        // DownloadManager ids are chronological; show the newest first.
-        Collections.reverse(items);
+        // DownloadManager ids are chronological; explicitly sort by id so query order never matters.
+        items.sort((a, b) -> Long.compare(b.id, a.id));
         return items;
     }
 

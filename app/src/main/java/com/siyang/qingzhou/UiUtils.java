@@ -9,6 +9,7 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.Window;
 
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -51,6 +52,29 @@ public final class UiUtils {
             return windowInsets;
         });
         ViewCompat.requestApplyInsets(root);
+    }
+
+    /** 0 = follow system, 1 = light, 2 = dark. */
+    public static void applyThemeMode(int mode) {
+        int nightMode;
+        if (mode == 1) {
+            nightMode = AppCompatDelegate.MODE_NIGHT_NO;
+        } else if (mode == 2) {
+            nightMode = AppCompatDelegate.MODE_NIGHT_YES;
+        } else {
+            nightMode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        }
+        AppCompatDelegate.setDefaultNightMode(nightMode);
+    }
+
+    public static int themeLabelRes(int mode) {
+        if (mode == 1) {
+            return R.string.settings_theme_light;
+        }
+        if (mode == 2) {
+            return R.string.settings_theme_dark;
+        }
+        return R.string.settings_theme_system;
     }
 
     public static boolean isNightMode(Context context) {
