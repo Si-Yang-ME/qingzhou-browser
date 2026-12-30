@@ -46,7 +46,7 @@
         </provider>
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.siyang.qingzhou.feature.browser.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Qingzhou"
@@ -65,17 +65,17 @@
         </activity>
 
         <activity
-            android:name=".LibraryActivity"
+            android:name="com.siyang.qingzhou.feature.library.LibraryActivity"
             android:exported="false"
             android:label="@string/library_title"
-            android:parentActivityName=".MainActivity"
+            android:parentActivityName="com.siyang.qingzhou.feature.browser.MainActivity"
             android:theme="@style/Theme.Qingzhou" />
 
         <activity
-            android:name=".SettingsActivity"
+            android:name="com.siyang.qingzhou.feature.settings.SettingsActivity"
             android:exported="false"
             android:label="@string/settings_title"
-            android:parentActivityName=".MainActivity"
+            android:parentActivityName="com.siyang.qingzhou.feature.browser.MainActivity"
             android:theme="@style/Theme.Qingzhou"
             android:windowSoftInputMode="adjustResize" />
     </application>

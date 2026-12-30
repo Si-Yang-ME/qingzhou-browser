@@ -1,0 +1,77 @@
+package com.siyang.qingzhou.feature.browser
+
+import android.annotation.SuppressLint
+import android.webkit.CookieManager
+import android.webkit.WebSettings
+import android.webkit.WebView
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
+import com.siyang.qingzhou.core.common.UrlUtils
+import com.siyang.qingzhou.core.data.Prefs
+
+/**
+ * Centralizes all WebView security and preference settings, keeping the Activity focused on
+ * navigation and UI. Dangerous schemes and file/content access are never enabled.
+ */
+object WebViewConfigurator {
+
+    @SuppressLint("SetJavaScriptEnabled")
+    @JvmStatic
+    fun configure(web: WebView, prefs: Prefs, incognito: Boolean, baseUserAgent: String?): String {
+        val settings = web.settings
+        val resolvedUa = baseUserAgent ?: settings.userAgentString.orEmpty()
+        settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            loadsImagesAutomatically = true
+            blockNetworkImage = prefs.blockImages()
+            setSupportZoom(prefs.zoomEnabled())
+            builtInZoomControls = prefs.zoomEnabled()
+            displayZoomControls = false
+            mediaPlaybackRequiresUserGesture = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            safeBrowsingEnabled = prefs.safeBrowsing()
+            setSupportMultipleWindows(true)
+            javaScriptCanOpenWindowsAutomatically = false
+            userAgentString = if (prefs.desktopMode()) UrlUtils.DESKTOP_USER_AGENT else resolvedUa
+            defaultTextEncodingName = "utf-8"
+            cacheMode = WebSettings.LOAD_DEFAULT
+            textZoom = prefs.textZoomPercent()
+            saveFormData = prefs.saveFormData()
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, prefs.webDarkening())
+        }
+        applyCookies(web, prefs, incognito)
+        web.isVerticalScrollBarEnabled = true
+        web.isHorizontalScrollBarEnabled = false
+        return resolvedUa
+    }
+
+    @JvmStatic
+    fun applyCookies(web: WebView, prefs: Prefs, incognito: Boolean) {
+        val cookies = CookieManager.getInstance()
+        cookies.setAcceptCookie(!incognito)
+        cookies.setAcceptThirdPartyCookies(web, !incognito && !prefs.blockThirdPartyCookies())
+    }
+
+    @JvmStatic
+    fun applyPreferences(web: WebView, prefs: Prefs, incognito: Boolean, baseUserAgent: String?) {
+        val settings = web.settings
+        settings.userAgentString = if (prefs.desktopMode()) UrlUtils.DESKTOP_USER_AGENT
+        else baseUserAgent ?: settings.userAgentString
+        settings.blockNetworkImage = prefs.blockImages()
+        settings.setSupportZoom(prefs.zoomEnabled())
+        settings.builtInZoomControls = prefs.zoomEnabled()
+        settings.safeBrowsingEnabled = prefs.safeBrowsing()
+        settings.saveFormData = prefs.saveFormData()
+        settings.textZoom = prefs.textZoomPercent()
+        applyCookies(web, prefs, incognito)
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, prefs.webDarkening())
+        }
+    }
+}

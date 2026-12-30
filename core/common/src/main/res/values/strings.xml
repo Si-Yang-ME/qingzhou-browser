@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">轻舟浏览器</string>
+    <string name="app_tagline">轻巧、干净的原生 Android 浏览器</string>
+
+    <string name="home_hint">搜索或输入网址</string>
+    <string name="home_title">轻舟浏览器</string>
+    <string name="home_subtitle">轻巧、干净，专注浏览本身</string>
+
+    <string name="action_back">后退</string>
+    <string name="action_forward">前进</string>
+    <string name="action_home">主页</string>
+    <string name="action_tabs">标签页</string>
+    <string name="action_more">更多</string>
+    <string name="action_library">书签与历史</string>
+    <string name="action_settings">设置</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_share">分享</string>
+    <string name="action_open_external">在外部浏览器打开</string>
+    <string name="action_find">在页面中查找</string>
+    <string name="action_new_tab">新建标签页</string>
+    <string name="action_desktop_site">桌面版网站</string>
+    <string name="action_about">关于</string>
+    <string name="action_retry">重试</string>
+    <string name="action_go">前往</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_clear">清除</string>
+    <string name="action_open">打开</string>
+    <string name="action_open_new_tab">在新标签页打开</string>
+    <string name="action_delete">删除</string>
+    <string name="action_remove_record">移除记录</string>
+    <string name="action_all">全部</string>
+    <string name="action_close">关闭</string>
+    <string name="action_previous">上一个</string>
+    <string name="action_next">下一个</string>
+    <string name="action_panel">侧边栏</string>
+    <string name="action_copy_link">复制链接</string>
+    <string name="action_check_update">检查更新</string>
+    <string name="choose_file">选择文件</string>
+
+    <string name="bookmark_add">添加到书签</string>
+    <string name="bookmark_remove">取消书签</string>
+    <string name="bookmark_added">已添加到书签</string>
+    <string name="bookmark_removed">已取消书签</string>
+    <string name="bookmark_home_unsupported">主页无需收藏，打开网页后再试</string>
+    <string name="bookmark_already">该页面已在书签中</string>
+
+    <string name="tabs_title">标签页（%1$d）</string>
+    <string name="tabs_new">新建</string>
+    <string name="tabs_close_description">关闭标签页：%1$s</string>
+    <string name="max_tabs_reached">最多同时打开 %1$d 个标签页</string>
+
+    <string name="watch_dialog_title">打开网页</string>
+    <string name="watch_title_description">点击输入网址或搜索</string>
+
+    <string name="find_hint">在页面中查找</string>
+    <string name="find_count">%1$d/%2$d</string>
+    <string name="find_no_result">无结果</string>
+
+    <string name="error_title_offline">无法连接网络</string>
+    <string name="error_desc_offline">请检查 Wi-Fi 或移动数据后重试。</string>
+    <string name="error_title_host">找不到服务器</string>
+    <string name="error_desc_host">请检查网址是否正确，或稍后重试。</string>
+    <string name="error_title_timeout">连接超时</string>
+    <string name="error_desc_timeout">网络似乎不太稳定，请稍后重试。</string>
+    <string name="error_title_ssl">安全连接失败</string>
+    <string name="error_desc_ssl">该网站的安全证书不受信任，已阻止访问以保护你的信息。</string>
+    <string name="error_title_generic">页面无法加载</string>
+    <string name="error_desc_generic">加载时出现问题（%1$s），请稍后重试。</string>
+    <string name="error_ssl_toast">SSL 证书不受信任，已阻止访问</string>
+
+    <string name="toast_no_share_url">当前页面没有可分享的链接</string>
+    <string name="toast_no_app">没有可以处理此操作的应用</string>
+    <string name="toast_no_external_browser">没有找到可用的浏览器</string>
+    <string name="toast_js_permission_denied">为保护隐私，已拒绝网页调用摄像头或麦克风</string>
+    <string name="toast_renderer_recovered">页面渲染进程异常退出，已恢复标签页</string>
+    <string name="toast_url_empty">请输入网址或搜索内容</string>
+    <string name="toast_download_unsupported">仅支持下载 HTTP/HTTPS 链接</string>
+    <string name="toast_download_started">已开始下载：%1$s</string>
+    <string name="toast_download_failed">无法开始下载</string>
+    <string name="toast_download_permission_denied">未授予存储权限，无法保存到“下载”目录</string>
+    <string name="toast_copy">链接已复制</string>
+
+    <string name="library_title">书签与历史</string>
+    <string name="tab_bookmarks">书签</string>
+    <string name="tab_history">历史</string>
+    <string name="tab_downloads">下载</string>
+    <string name="empty_bookmarks_title">还没有书签</string>
+    <string name="empty_bookmarks_desc">浏览网页时点击地址栏右侧的星标即可收藏。</string>
+    <string name="empty_history_title">还没有历史记录</string>
+    <string name="empty_history_desc">访问过的网页会出现在这里。</string>
+    <string name="empty_downloads_title">还没有下载</string>
+    <string name="empty_downloads_desc">在网页中点击下载链接即可开始下载。</string>
+    <string name="download_status_pending">排队中</string>
+    <string name="download_status_running">下载中</string>
+    <string name="download_status_paused">已暂停</string>
+    <string name="download_status_successful">已完成</string>
+    <string name="download_status_failed">下载失败</string>
+    <string name="download_status_unknown">未知状态</string>
+    <string name="download_untitled">下载文件</string>
+    <string name="toast_download_in_progress">文件仍在下载中</string>
+    <string name="toast_download_not_found">找不到已下载的文件</string>
+    <string name="toast_no_app_for_file">没有可以打开此文件的应用</string>
+    <string name="toast_download_record_removed">已移除下载记录</string>
+
+    <string name="settings_title">设置</string>
+    <string name="settings_section_general">通用</string>
+    <string name="settings_search_engine">默认搜索引擎</string>
+    <string name="settings_search_engine_dialog">选择搜索引擎</string>
+    <string name="settings_theme">外观主题</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_section_updates">更新</string>
+    <string name="settings_auto_update_title">启动时自动检查更新</string>
+    <string name="settings_auto_update_desc">每次启动从 GitHub Releases 检查稳定版</string>
+    <string name="settings_check_update_title">检查更新</string>
+    <string name="settings_check_update_desc">当前版本 %1$s</string>
+    <string name="settings_section_privacy">隐私与安全</string>
+    <string name="settings_history_title">保存浏览历史</string>
+    <string name="settings_history_desc">关闭后不再记录新访问的网页</string>
+    <string name="settings_cookies_title">阻止第三方 Cookie</string>
+    <string name="settings_cookies_desc">减少跨站跟踪，部分网站可能需要重新登录</string>
+    <string name="settings_safe_browsing_title">安全浏览</string>
+    <string name="settings_safe_browsing_desc">对危险网站给出警告（需要系统 WebView 支持）</string>
+    <string name="settings_section_browsing">浏览体验</string>
+    <string name="settings_desktop_title">桌面版网站</string>
+    <string name="settings_desktop_desc">以桌面 User-Agent 请求网页</string>
+    <string name="settings_zoom_title">允许缩放</string>
+    <string name="settings_zoom_desc">使用双指缩放网页</string>
+    <string name="settings_images_title">无图模式</string>
+    <string name="settings_images_desc">不加载网页图片，节省流量</string>
+    <string name="settings_section_data">数据</string>
+    <string name="settings_clear_title">清除浏览数据</string>
+    <string name="settings_clear_desc">清除历史记录、缓存、Cookie 与网站数据</string>
+    <string name="settings_clear_confirm_title">清除浏览数据？</string>
+    <string name="settings_clear_confirm_message">将清除历史记录、缓存、Cookie 与网站数据。书签和下载记录不会受影响。</string>
+    <string name="settings_clear_done">浏览数据已清除</string>
+    <string name="settings_about_title">关于轻舟浏览器</string>
+    <string name="settings_about_desc">版本 %1$s</string>
+    <string name="settings_about_message">轻舟浏览器 %1$s\n\n一个使用 Kotlin 与 Android View 编写、按分层多模块架构组织的轻量浏览器：多标签、书签、历史、下载、页面查找、阅读器、无痕浏览、桌面模式与自适应布局。\n\n网页由系统 Android WebView 渲染；应用不收集、不上传任何个人数据。</string>
+    <string name="settings_made_with">使用 Kotlin 与 Android View 构建</string>
+
+    <string name="update_found_title">发现新版本 %1$s</string>
+    <string name="update_found_message">%1$s\n\n更新内容：\n%2$s</string>
+    <string name="update_download_title">轻舟浏览器更新</string>
+    <string name="update_download_started">已开始下载更新，完成后将提示安装</string>
+    <string name="update_download_failed">更新下载失败，请稍后重试</string>
+    <string name="update_allow_install">请在系统设置中允许安装未知应用，再点击下载通知安装</string>
+    <string name="update_install_manual">请点击下载通知完成安装</string>
+    <string name="update_signature_mismatch">安装包签名与当前版本不一致，已取消安装；如从调试版升级，请先卸载旧版</string>
+    <string name="update_no_update">当前已是最新版本</string>
+    <string name="update_check_failed">检查更新失败，请检查网络后重试</string>
+
+    <string name="side_bookmarks">书签</string>
+    <string name="side_recent">最近访问</string>
+    <string name="side_empty">暂无内容，去逛逛网页吧</string>
+    <string name="side_all">全部</string>
+
+    <string name="cd_app_icon">轻舟浏览器图标</string>
+    <string name="cd_url_icon">连接状态</string>
+    <string name="cd_favicon">站点图标</string>
+    <string name="cd_search">搜索</string>
+    <string name="cd_site_icon">站点图标</string>
+
+    <string name="search_engine_bing">Bing</string>
+    <string name="search_engine_baidu">百度</string>
+    <string name="search_engine_google">Google</string>
+    <string name="search_engine_duckduckgo">DuckDuckGo</string>
+
+    <!-- 1.2.0: iOS-inspired UI & expanded browser features -->
+    <string name="action_done">完成</string>
+    <string name="action_close_others">关闭其他标签页</string>
+    <string name="action_close_all">关闭全部</string>
+    <string name="action_print">打印 / 存为 PDF</string>
+    <string name="action_reader">阅读器模式</string>
+    <string name="action_reader_exit">退出阅读器</string>
+    <string name="action_read_later">加入稍后阅读</string>
+    <string name="action_text_size">网页字体大小</string>
+    <string name="action_incognito">无痕浏览</string>
+    <string name="action_privacy_report">隐私报告</string>
+    <string name="action_site_info">站点安全信息</string>
+    <string name="action_edit">编辑</string>
+    <string name="action_search_library">搜索书签与历史</string>
+    <string name="action_clear_history">清空历史</string>
+    <string name="action_open_background">后台打开</string>
+    <string name="action_copy_image_url">复制图片地址</string>
+    <string name="action_download_link">下载链接</string>
+    <string name="action_new_incognito_tab">新建无痕标签</string>
+    <string name="action_bookmarks_shortcut">书签与历史</string>
+
+    <string name="incognito_banner">无痕浏览 · 不保存历史与 Cookie</string>
+    <string name="incognito_exit">退出</string>
+    <string name="incognito_title">无痕标签页</string>
+    <string name="toast_incognito_entered">已进入无痕浏览</string>
+    <string name="toast_incognito_exited">已退出无痕浏览，浏览数据已清除</string>
+    <string name="incognito_save_unsupported">无痕模式下不会保存书签或阅读列表</string>
+
+    <string name="tabs_close_all">全部关闭</string>
+    <string name="tabs_close_others">关闭其他</string>
+    <string name="tabs_incognito_title">无痕标签页</string>
+
+    <string name="tab_read_later">稍后阅读</string>
+    <string name="empty_read_later_title">阅读列表为空</string>
+    <string name="empty_read_later_desc">在菜单中点击「加入稍后阅读」，即可保存网页稍后查看。</string>
+    <string name="toast_read_later_added">已加入稍后阅读</string>
+    <string name="toast_read_later_exists">该页面已在阅读列表中</string>
+    <string name="toast_read_later_removed">已从阅读列表移除</string>
+
+    <string name="text_size_dialog">网页字体大小</string>
+    <string name="text_size_label">当前：%1$d%%</string>
+    <string name="reader_unavailable">当前页面无法生成阅读视图</string>
+    <string name="reader_title_prefix">阅读器 · </string>
+    <string name="toast_print_failed">无法打印当前页面</string>
+    <string name="toast_pull_refresh">正在刷新页面</string>
+    <string name="toast_blocked_scheme">已拦截不安全的外部链接</string>
+
+    <string name="privacy_report_title">隐私报告</string>
+    <string name="privacy_report_message">自安装以来，轻舟浏览器已为你拦截 %1$d 次广告与追踪请求，并将 %2$d 次明文链接升级为 HTTPS。\n\n所有拦截规则与统计均保存在本机，不上传任何数据。</string>
+    <string name="site_info_title">站点安全信息</string>
+    <string name="site_info_https">使用 HTTPS 加密连接，网页内容在传输过程中受保护。</string>
+    <string name="site_info_http">使用未加密的 HTTP 连接，请勿在此类页面输入敏感信息。</string>
+    <string name="site_info_home">当前为本地起始页，不加载外部脚本，也不上传浏览数据。</string>
+    <string name="site_info_details">地址：%1$s\n第三方 Cookie：%2$s\n广告与追踪拦截：%3$s</string>
+    <string name="site_info_on">已阻止</string>
+    <string name="site_info_off">未阻止</string>
+
+    <string name="settings_text_size_title">网页字体大小</string>
+    <string name="settings_text_size_desc">按比例缩放网页文字，当前 %1$d%%</string>
+    <string name="settings_tracker_title">拦截广告与追踪器</string>
+    <string name="settings_tracker_desc">阻止已知广告与统计域名加载，减少干扰</string>
+    <string name="settings_https_title">HTTPS 优先</string>
+    <string name="settings_https_desc">优先尝试加密连接，失败时自动回退</string>
+    <string name="settings_darkening_title">网页深色化</string>
+    <string name="settings_darkening_desc">在深色模式下自动适配未支持深色的网页</string>
+    <string name="settings_autofill_title">表单自动填充</string>
+    <string name="settings_autofill_desc">关闭后网页不会保存或自动填入表单信息</string>
+    <string name="settings_privacy_report">查看隐私报告</string>
+    <string name="history_clear_confirm_title">清空历史记录？</string>
+    <string name="history_clear_confirm_message">将删除全部浏览历史，书签与阅读列表不受影响。</string>
+    <string name="history_clear_done">历史记录已清空</string>
+    <string name="edit_bookmark_title">编辑书签</string>
+    <string name="edit_hint_title">名称</string>
+    <string name="edit_hint_url">网址</string>
+    <string name="toast_invalid_url">请输入有效的 http/https 网址</string>
+
+    <!-- 1.3.0: Kotlin modular rewrite, smoother motion & additional browser features -->
+    <string name="tabs_search_hint">搜索标签页</string>
+    <string name="action_paste_go">粘贴并打开</string>
+    <string name="action_copy_url">复制网页地址</string>
+    <string name="action_export_library">导出书签与历史</string>
+    <string name="action_import_library">导入书签与历史</string>
+    <string name="action_clear_site_data">清除此站点数据</string>
+    <string name="action_reader_font">阅读器字号</string>
+    <string name="action_redownload">重新下载</string>
+    <string name="action_animations">界面动画</string>
+    <string name="action_animations_desc">标签切换、面板与列表的流畅过渡效果</string>
+    <string name="reader_font_dialog">阅读器字号</string>
+    <string name="toast_library_exported">已导出 %1$d 条书签与历史</string>
+    <string name="toast_library_imported">已导入 %1$d 条书签与历史</string>
+    <string name="toast_library_invalid">导入失败：文件格式不正确</string>
+    <string name="toast_clipboard_empty">剪贴板中没有可打开的网址</string>
+    <string name="toast_site_data_cleared">已清除此站点数据</string>
+    <string name="toast_redownload_started">已重新开始下载</string>
+    <string name="toast_paste_blocked">已拦截剪贴板中的不安全链接</string>
+    <string name="settings_animations_desc">关闭后所有过渡动画将立即完成，便于省电与无障碍使用</string>
+    <string name="settings_export_desc">将书签、历史与阅读列表保存为本地 JSON 文件</string>
+    <string name="settings_import_desc">从轻舟导出的 JSON 文件恢复书签与历史</string>
+    <string name="settings_section_library">数据备份</string>
+    <string name="privacy_report_top">最常拦截的追踪域名：%1$s</string>
+    <string name="privacy_report_none">暂无追踪域名记录</string>
+</resources>

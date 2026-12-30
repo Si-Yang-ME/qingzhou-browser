@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
 }
 
 // Release signing is configured through local.properties (never committed) or environment
@@ -23,9 +24,10 @@ android {
         applicationId 'com.siyang.qingzhou'
         minSdk 26
         targetSdk 35
-        versionCode 4
-        versionName '1.2.1'
+        versionCode qzVersionCode.toInteger()
+        versionName qzVersionName
         vectorDrawables.useSupportLibrary = true
+        buildConfigField "String", "VERSION_NAME", "\"${qzVersionName}\""
     }
 
     signingConfigs {
@@ -56,6 +58,9 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
 
     buildFeatures {
         buildConfig true
@@ -69,11 +74,12 @@ android {
 }
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation project(':core:common')
+    implementation project(':core:data')
+    implementation project(':core:design')
+    implementation project(':core:navigation')
+    implementation project(':feature:browser')
+    implementation project(':feature:library')
+    implementation project(':feature:settings')
     implementation 'com.google.android.material:material:1.12.0'
-    implementation 'androidx.recyclerview:recyclerview:1.3.2'
-    implementation 'androidx.webkit:webkit:1.12.1'
-
-    testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.json:json:20240303'
 }

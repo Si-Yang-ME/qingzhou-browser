@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_new_tab"
+        android:title="@string/action_new_tab" />
+    <item
+        android:id="@+id/action_new_incognito_tab"
+        android:title="@string/action_new_incognito_tab" />
+    <item
+        android:id="@+id/action_incognito"
+        android:checkable="true"
+        android:title="@string/action_incognito" />
+    <item
+        android:id="@+id/action_reader"
+        android:title="@string/action_reader" />
+    <item
+        android:id="@+id/action_read_later"
+        android:title="@string/action_read_later" />
+    <item
+        android:id="@+id/action_text_size"
+        android:title="@string/action_text_size" />
+    <item
+        android:id="@+id/action_copy_link"
+        android:title="@string/action_copy_link" />
+    <item
+        android:id="@+id/action_share"
+        android:title="@string/action_share" />
+    <item
+        android:id="@+id/action_print"
+        android:title="@string/action_print" />
+    <item
+        android:id="@+id/action_open_external"
+        android:title="@string/action_open_external" />
+    <item
+        android:id="@+id/action_find"
+        android:title="@string/action_find" />
+    <item
+        android:id="@+id/action_desktop"
+        android:checkable="true"
+        android:title="@string/action_desktop_site" />
+    <item
+        android:id="@+id/action_refresh"
+        android:title="@string/action_refresh" />
+    <item
+        android:id="@+id/action_library"
+        android:title="@string/action_library" />
+    <item
+        android:id="@+id/action_privacy_report"
+        android:title="@string/action_privacy_report" />
+    <item
+        android:id="@+id/action_check_update"
+        android:title="@string/action_check_update" />
+    <item
+        android:id="@+id/action_settings"
+        android:title="@string/action_settings" />
+    <item
+        android:id="@+id/action_about"
+        android:title="@string/action_about" />
+    <item
+        android:id="@+id/action_copy_url"
+        android:title="@string/action_copy_url" />
+    <item
+        android:id="@+id/action_paste_go"
+        android:title="@string/action_paste_go" />
+    <item
+        android:id="@+id/action_reader_font"
+        android:title="@string/action_reader_font" />
+    <item
+        android:id="@+id/action_clear_site_data"
+        android:title="@string/action_clear_site_data" />
+    <item
+        android:id="@+id/action_export_library"
+        android:title="@string/action_export_library" />
+    <item
+        android:id="@+id/action_import_library"
+        android:title="@string/action_import_library" />
+</menu>
