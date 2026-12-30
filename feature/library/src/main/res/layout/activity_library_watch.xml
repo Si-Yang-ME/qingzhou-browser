@@ -4,7 +4,6 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
     android:orientation="vertical">
 
     <LinearLayout
@@ -103,7 +102,7 @@
                 android:layout_marginTop="4dp"
                 android:gravity="center"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="10sp" />
+                android:textSize="11sp" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

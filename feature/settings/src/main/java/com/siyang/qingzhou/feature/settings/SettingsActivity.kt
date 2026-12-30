@@ -150,10 +150,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun bindClick(id: Int, action: () -> Unit) {
-        findViewById<View>(id)?.setOnClickListener {
-            MotionUtils.pulse(it)
-            action()
-        }
+        // Rows already provide selectableItemBackground ripple; scaling a full-width row is jarring.
+        findViewById<View>(id)?.setOnClickListener { action() }
     }
 
     private fun bindSwitch(switchId: Int, rowId: Int, initial: Boolean, setter: (Boolean) -> Unit) {
@@ -161,7 +159,7 @@ class SettingsActivity : AppCompatActivity() {
         toggle.isChecked = initial
         toggle.setOnCheckedChangeListener { _, checked ->
             setter(checked)
-            MotionUtils.pulse(toggle)
+            MotionUtils.pulse(toggle, 0.94f)
         }
         findViewById<View>(rowId)?.setOnClickListener { toggle.toggle() }
     }

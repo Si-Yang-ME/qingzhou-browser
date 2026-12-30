@@ -987,11 +987,13 @@ class MainActivity : AppCompatActivity() {
         val panel = sidePanel ?: return
         val show = panel.visibility != View.VISIBLE
         if (show) {
+            // Make the panel visible before rendering: renderSidePanel() skips GONE containers.
+            panel.visibility = View.VISIBLE
             renderSidePanel()
-            MotionUtils.showPanel(panel, fromBottom = false, offsetDp = 0f)
+            MotionUtils.showPanelHorizontal(panel, fromEnd = true, offsetDp = 24f)
             btnTogglePanel?.alpha = 1f
         } else {
-            MotionUtils.hidePanel(panel, toBottom = false) {}
+            MotionUtils.hidePanelHorizontal(panel, toEnd = true) {}
             btnTogglePanel?.alpha = 0.5f
         }
     }
@@ -1273,8 +1275,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateIncognitoUi() {
         incognitoBanner?.let {
-            if (incognito) MotionUtils.showPanel(it, fromBottom = false, offsetDp = 0f)
-            else MotionUtils.hidePanel(it, toBottom = false) {}
+            if (incognito) {
+                MotionUtils.showPanel(it, fromBottom = false, offsetDp = 10f)
+            } else if (it.visibility == View.VISIBLE) {
+                MotionUtils.hidePanel(it, toBottom = false) {}
+            }
         }
         urlBar?.setHint(if (incognito) R.string.incognito_title else R.string.home_hint)
     }
@@ -1662,10 +1667,14 @@ class MainActivity : AppCompatActivity() {
         val bar = findBar ?: return
         val tab = current ?: return
         findBarVisible = true
-        MotionUtils.showPanel(bar, fromBottom = true, offsetDp = 16f)
-        findInput?.requestFocus()
-        val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.showSoftInput(findInput, InputMethodManager.SHOW_IMPLICIT)
+        // Find bar sits at the top of web_container, so it enters from the top.
+        MotionUtils.showPanel(bar, fromBottom = false, offsetDp = 12f)
+        bar.post {
+            if (!findBarVisible) return@post
+            findInput?.requestFocus()
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.showSoftInput(findInput, InputMethodManager.SHOW_IMPLICIT)
+        }
         val query = findInput?.text?.toString()?.trim().orEmpty()
         if (query.isNotEmpty()) tab.webView.findAllAsync(query)
         else findCount?.text = ""

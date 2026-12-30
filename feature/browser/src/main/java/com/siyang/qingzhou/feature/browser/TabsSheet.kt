@@ -145,7 +145,7 @@ internal class TabsSheet(
             )
 
             holder.itemView.setOnClickListener {
-                MotionUtils.pulse(holder.card)
+                MotionUtils.pulse(holder.card, 0.96f)
                 callbacks.onSelectTab(tab)
             }
             holder.close.contentDescription = context.getString(R.string.tabs_close_description, tab.displayTitle())

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="qz_motion_panel_token" type="id" />
+    <item name="qz_motion_spring_x" type="id" />
+    <item name="qz_motion_spring_y" type="id" />
+    <item name="qz_motion_progress" type="id" />
+</resources>
