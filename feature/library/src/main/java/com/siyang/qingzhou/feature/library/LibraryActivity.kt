@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.feature.library
 
 import android.app.Activity
@@ -142,12 +143,13 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
 
     override fun onResume() {
         super.onResume()
-loadData()
+        downloadEngine.addListener(downloadListener)
+        loadData()
     }
 
     override fun onPause() {
         super.onPause()
-downloadEngine.removeListener(downloadListener)
+        downloadEngine.removeListener(downloadListener)
     }
 
     private fun tabKey(position: Int): String = when (position) {
@@ -275,6 +277,7 @@ downloadEngine.removeListener(downloadListener)
                 database.removeReadingItemById(item.id)
                 Toast.makeText(this, R.string.toast_read_later_removed, Toast.LENGTH_SHORT).show()
             }
+            LibraryItem.TYPE_DOWNLOAD -> downloadEngine.delete(item.id, removeFile = true)
         }
         loadData()
     }

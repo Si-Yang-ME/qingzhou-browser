@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.core.update
 
 import android.os.Handler
 import android.os.Looper
+import com.siyang.qingzhou.core.common.UrlSafety
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -30,6 +32,15 @@ object UpdateChecker {
         "https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/"
     private const val TAG_RELEASE_URL =
         "https://api.github.com/repos/Si-Yang-ME/qingzhou-browser/releases/tags/"
+
+    /** GitHub API, release pages and their official asset CDN hosts (after redirects). */
+    private val TRUSTED_HOSTS = setOf(
+        "api.github.com",
+        "github.com",
+        "objects.githubusercontent.com",
+        "github-releases.githubusercontent.com",
+        "release-assets.githubusercontent.com"
+    )
 
     private const val CONNECT_TIMEOUT_MS = 8000
     private const val READ_TIMEOUT_MS = 12000
@@ -162,6 +173,7 @@ object UpdateChecker {
             connection.setRequestProperty("Accept", "application/vnd.github+json, application/atom+xml")
             connection.setRequestProperty("User-Agent", "QingzhouBrowser/" + BuildConfig.VERSION_NAME)
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
+            if (!isTrustedRedirectHost(connection.url?.toString())) return null
             readBody(connection.inputStream)
         } catch (_: Exception) {
             null
@@ -181,7 +193,8 @@ object UpdateChecker {
             connection.readTimeout = READ_TIMEOUT_MS
             connection.instanceFollowRedirects = true
             connection.setRequestProperty("User-Agent", "QingzhouBrowser/" + BuildConfig.VERSION_NAME)
-            connection.responseCode == HttpURLConnection.HTTP_OK
+            connection.responseCode == HttpURLConnection.HTTP_OK &&
+                isTrustedRedirectHost(connection.url?.toString())
         } catch (_: Exception) {
             false
         } finally {
@@ -277,6 +290,13 @@ object UpdateChecker {
     @JvmStatic
     fun isTrustedSha256Url(url: String?): Boolean =
         url != null && TRUSTED_SHA256_ASSET.matches(url)
+
+    /** Guards against redirects leaving GitHub's official hosts. */
+    @JvmStatic
+    fun isTrustedRedirectHost(url: String?): Boolean {
+        val host = UrlSafety.hostOf(url) ?: return false
+        return url!!.lowercase(Locale.ROOT).startsWith("https://") && host in TRUSTED_HOSTS
+    }
 
     /** Extracts stable version tags from a GitHub Releases Atom feed. */
     @JvmStatic

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.core.update
 
 import android.content.Context
@@ -85,7 +86,7 @@ object UpdateDownloader {
      */
     @Throws(IOException::class)
     fun download(context: Context, info: UpdateInfo, listener: ProgressListener?): File {
-        cancelled = false
+        // Do not reset `cancelled` here: a cancel issued before the thread starts must win.
         if (!UpdateChecker.isTrustedAssetUrl(info.apkUrl)) {
             throw IntegrityException("更新地址不受信任")
         }
@@ -208,6 +209,7 @@ object UpdateDownloader {
             connection.instanceFollowRedirects = true
             connection.setRequestProperty("User-Agent", "QingzhouBrowser/" + BuildConfig.VERSION_NAME)
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return ""
+            if (!UpdateChecker.isTrustedRedirectHost(connection.url?.toString())) return ""
             connection.inputStream.use { input ->
                 val out = ByteArrayOutputStreamLimited(MAX_MANIFEST_BYTES)
                 val buffer = ByteArray(1024)
@@ -250,6 +252,9 @@ object UpdateDownloader {
             connection.setRequestProperty("User-Agent", "QingzhouBrowser/" + BuildConfig.VERSION_NAME)
             if (resumeFrom > 0L) connection.setRequestProperty("Range", "bytes=$resumeFrom-")
             val code = connection.responseCode
+            if (!UpdateChecker.isTrustedRedirectHost(connection.url?.toString())) {
+                throw IntegrityException("更新重定向目标不受信任")
+            }
             if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
                 throw IOException("HTTP $code")
             }

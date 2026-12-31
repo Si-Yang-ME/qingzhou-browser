@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.core.update
 
 /** Immutable description of a newer stable release offered by GitHub Releases. */

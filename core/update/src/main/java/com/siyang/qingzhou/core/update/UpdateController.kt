@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.core.update
 
 import android.app.Activity
@@ -117,8 +118,8 @@ object UpdateController {
         bindDialog(activity, info.version)
 
         val appContext = activity.applicationContext
+        UpdateDownloader.resetCancel()
         Thread({
-            UpdateDownloader.resetCancel()
             try {
                 val apk = UpdateDownloader.download(appContext, info, object : UpdateDownloader.ProgressListener {
                     override fun onProgress(downloaded: Long, total: Long) {

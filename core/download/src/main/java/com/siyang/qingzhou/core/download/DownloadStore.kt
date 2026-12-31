@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.core.download
 
 import android.content.ContentValues

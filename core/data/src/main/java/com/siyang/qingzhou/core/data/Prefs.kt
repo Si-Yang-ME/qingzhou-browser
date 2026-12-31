@@ -1,24 +1,47 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.core.data
 
 import android.content.Context
 import com.siyang.qingzhou.core.common.SearchEngine
+import com.siyang.qingzhou.core.privacy.ConsentPolicy
+import com.siyang.qingzhou.core.privacy.ConsentStore
 
-/** Typed wrapper around the app's private SharedPreferences. */
+/**
+ * Typed wrapper around the app's private SharedPreferences.
+ * 1.3.8: optional processing is gated by explicit GDPR consent at the read boundary,
+ * so legacy preference values can never re-enable processing without fresh consent.
+ */
 class Prefs(context: Context) {
 
-    private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private val consentStore = ConsentStore(appContext)
 
     fun searchEngine(): SearchEngine = SearchEngine.fromId(prefs.getString(KEY_SEARCH_ENGINE, SearchEngine.BING.id()))
     fun setSearchEngine(engine: SearchEngine?) {
         prefs.edit().putString(KEY_SEARCH_ENGINE, (engine ?: SearchEngine.BING).id()).apply()
     }
 
-    fun saveHistory(): Boolean = prefs.getBoolean(KEY_SAVE_HISTORY, true)
-    fun setSaveHistory(value: Boolean) = prefs.edit().putBoolean(KEY_SAVE_HISTORY, value).apply()
+    fun saveHistory(): Boolean =
+        prefs.getBoolean(KEY_SAVE_HISTORY, false) &&
+            ConsentPolicy.effectiveSaveHistory(consentStore.get())
 
-    fun blockThirdPartyCookies(): Boolean = prefs.getBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, true)
-    fun setBlockThirdPartyCookies(value: Boolean) =
-        prefs.edit().putBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, value).apply()
+    fun setSaveHistory(value: Boolean) {
+        val allowed = value && ConsentPolicy.effectiveSaveHistory(consentStore.get())
+        prefs.edit().putBoolean(KEY_SAVE_HISTORY, allowed).apply()
+    }
+
+    /** ePrivacy Art. 5(3): device storage is off until explicitly allowed. */
+    fun websiteStorage(): Boolean = ConsentPolicy.effectiveWebsiteStorage(consentStore.get())
+
+    fun blockThirdPartyCookies(): Boolean =
+        !ConsentPolicy.canAllowThirdPartyCookies(consentStore.get()) ||
+            prefs.getBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, true)
+
+    fun setBlockThirdPartyCookies(value: Boolean) {
+        val allowed = !value || ConsentPolicy.canAllowThirdPartyCookies(consentStore.get())
+        prefs.edit().putBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, allowed).apply()
+    }
 
     fun desktopMode(): Boolean = prefs.getBoolean(KEY_DESKTOP_MODE, false)
     fun setDesktopMode(value: Boolean) = prefs.edit().putBoolean(KEY_DESKTOP_MODE, value).apply()
@@ -47,9 +70,16 @@ class Prefs(context: Context) {
     fun setDataResetPending(pending: Boolean) =
         prefs.edit().putBoolean(KEY_DATA_RESET_PENDING, pending).apply()
 
-    fun autoCheckUpdates(): Boolean = prefs.getBoolean(KEY_AUTO_CHECK_UPDATES, true)
-    fun setAutoCheckUpdates(value: Boolean) =
-        prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATES, value).apply()
+    fun autoCheckUpdates(): Boolean =
+        prefs.getBoolean(KEY_AUTO_CHECK_UPDATES, false) &&
+            ConsentPolicy.effectiveAutoCheckUpdates(consentStore.get())
+
+    fun setAutoCheckUpdates(value: Boolean) {
+        val allowed = value && ConsentPolicy.effectiveAutoCheckUpdates(consentStore.get())
+        prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATES, allowed).apply()
+    }
+
+    fun notificationsAllowed(): Boolean = ConsentPolicy.effectiveNotifications(consentStore.get())
 
     /** DownloadManager id of a legacy in-progress update, or -1. Kept for clean migration. */
     fun updateDownloadId(): Long = prefs.getLong(KEY_UPDATE_DOWNLOAD_ID, -1L)
@@ -133,6 +163,37 @@ class Prefs(context: Context) {
 
     private fun saveDownloadIds(ids: List<Long>) =
         prefs.edit().putStringSet(KEY_DOWNLOAD_IDS, ids.map { it.toString() }.toSet()).apply()
+
+    /** Mirrors current consent categories into user-facing settings after grant or withdrawal. */
+    fun syncConsent(): Boolean {
+        val consent = consentStore.get()
+        val valid = ConsentPolicy.isValid(consent)
+        val saveHistory = valid && ConsentPolicy.effectiveSaveHistory(consent)
+        val autoUpdates = valid && ConsentPolicy.effectiveAutoCheckUpdates(consent)
+        val thirdPartyAllowed = valid && ConsentPolicy.canAllowThirdPartyCookies(consent)
+        prefs.edit()
+            .putBoolean(KEY_SAVE_HISTORY, saveHistory)
+            .putBoolean(KEY_AUTO_CHECK_UPDATES, autoUpdates)
+            .putBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, !thirdPartyAllowed ||
+                prefs.getBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, true))
+            .apply()
+        return valid
+    }
+
+    /** Clears locally stored personal data flags; database and WebView data are cleared by caller. */
+    fun clearPersonalData() {
+        prefs.edit()
+            .putString(KEY_TABS_STATE, "")
+            .putStringSet(KEY_DOWNLOAD_IDS, emptySet())
+            .putLong(KEY_BLOCKED_REQUESTS, 0L)
+            .putLong(KEY_HTTPS_UPGRADES, 0L)
+            .putBoolean(KEY_SAVE_HISTORY, false)
+            .putBoolean(KEY_AUTO_CHECK_UPDATES, false)
+            .putBoolean(KEY_SAVE_FORM_DATA, false)
+            .putBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, true)
+            .apply()
+        consentStore.clear()
+    }
 
     private fun snapTextZoom(value: Int): Int =
         (((value.coerceIn(50, 200) + 12) / 25) * 25).coerceIn(50, 200)

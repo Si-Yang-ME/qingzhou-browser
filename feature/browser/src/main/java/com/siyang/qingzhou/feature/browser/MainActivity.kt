@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.feature.browser
 
 import android.Manifest
@@ -78,6 +79,7 @@ import com.siyang.qingzhou.core.common.model.HistoryItem
 import com.siyang.qingzhou.core.data.BrowserDatabase
 import com.siyang.qingzhou.core.data.LibraryBackupIO
 import com.siyang.qingzhou.core.data.Prefs
+import com.siyang.qingzhou.core.privacy.ConsentStore
 import com.siyang.qingzhou.core.design.AdaptiveWindow
 import com.siyang.qingzhou.core.design.GlassButton
 import com.siyang.qingzhou.core.design.GlassIconButton
@@ -91,6 +93,7 @@ import com.siyang.qingzhou.core.update.UpdateController
 import com.siyang.qingzhou.core.update.UpdateInfo
 import com.siyang.qingzhou.core.navigation.NavContracts
 import com.siyang.qingzhou.core.navigation.Navigator
+import com.siyang.qingzhou.feature.consent.ConsentActivity
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.LinkedHashMap
@@ -112,6 +115,8 @@ class MainActivity : AppCompatActivity() {
     private var tabsSheet: TabsSheet? = null
 
     private var watchLayout = false
+    private var initialized = false
+    private var notificationPromptShown = false
     private var findBarVisible = false
     private var appliedNightMode = false
     private var incognito = false
@@ -159,6 +164,7 @@ class MainActivity : AppCompatActivity() {
     private var appliedZoom = false
     private var appliedSafeBrowsing = false
     private var appliedBlockCookies = false
+    private var appliedWebsiteStorage = false
     private var appliedSaveFormData = false
     private var appliedWebDarkening = false
     private var appliedTextZoom = 0
@@ -249,12 +255,6 @@ class MainActivity : AppCompatActivity() {
         setContentView(if (watchLayout) R.layout.activity_main_watch else R.layout.activity_main)
         root = findViewById(R.id.root)
         root?.let { AdaptiveWindow.apply(this, it) }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
 
         bindViews()
         applyAdaptiveProfile()
@@ -267,17 +267,50 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() = goBack()
         })
 
+        // GDPR / ePrivacy: no WebView storage, network update check or system permission
+        // request may happen before explicit, informed consent has been recorded.
+        if (ConsentStore(this).hasValidConsent()) {
+            prefs.syncConsent()
+            initPreferenceSnapshot()
+            initializeAfterConsent()
+        } else {
+            prefs.syncConsent()
+            startActivity(Intent(this, ConsentActivity::class.java))
+        }
+    }
+
+    private fun initializeAfterConsent() {
+        if (initialized) return
+        initialized = true
+        requestNotificationPermissionIfAllowed()
         openSavedTabs(extractWebUrl(intent))
         handleShortcutIntent(intent)
-
         appliedNightMode = UiUtils.isNightMode(this)
         ShortcutHelper.publish(this)
         if (prefs.autoCheckUpdates() && hasNetwork()) checkForUpdates(false)
     }
 
+    private fun requestNotificationPermissionIfAllowed() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (!prefs.notificationsAllowed() || notificationPromptShown) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            == PackageManager.PERMISSION_GRANTED
+        ) return
+        notificationPromptShown = true
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.consent_notification_permission_title)
+            .setMessage(R.string.consent_notification_permission_message)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.action_allow) { _, _ ->
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            .show()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (!initialized) return
         if (handleShortcutIntent(intent)) return
         val url = extractWebUrl(intent)
         if (url != null) {
@@ -292,6 +325,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!initialized) {
+            if (ConsentStore(this).hasValidConsent()) {
+                prefs.syncConsent()
+                initPreferenceSnapshot()
+                initializeAfterConsent()
+            } else return
+        }
+        prefs.syncConsent()
         UpdateController.resumePending(this, prefs)
         val night = UiUtils.isNightMode(this)
         if (night != appliedNightMode) {
@@ -304,6 +345,7 @@ class MainActivity : AppCompatActivity() {
         updateUiForCurrentTab()
         renderSidePanel()
         refreshTabsSheet()
+        requestNotificationPermissionIfAllowed()
     }
 
     override fun onPause() {
@@ -582,6 +624,7 @@ class MainActivity : AppCompatActivity() {
         appliedZoom = prefs.zoomEnabled()
         appliedSafeBrowsing = prefs.safeBrowsing()
         appliedBlockCookies = prefs.blockThirdPartyCookies()
+        appliedWebsiteStorage = prefs.websiteStorage()
         appliedSaveFormData = prefs.saveFormData()
         appliedWebDarkening = prefs.webDarkening()
         appliedTextZoom = prefs.textZoomPercent()
@@ -633,7 +676,23 @@ class MainActivity : AppCompatActivity() {
             for (tab in tabs) WebViewConfigurator.applyCookies(tab.webView, prefs, incognito)
             reloadNeeded = true
         }
-        val saveFormData = prefs.saveFormData()
+        val websiteStorage = prefs.websiteStorage()
+        if (websiteStorage != appliedWebsiteStorage) {
+            appliedWebsiteStorage = websiteStorage
+            for (tab in tabs) {
+                tab.webView.settings.domStorageEnabled = websiteStorage
+                tab.webView.settings.databaseEnabled = websiteStorage
+                tab.webView.settings.saveFormData = prefs.saveFormData() && websiteStorage
+                WebViewConfigurator.applyCookies(tab.webView, prefs, incognito)
+            }
+            if (!websiteStorage) {
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+                WebStorage.getInstance().deleteAllData()
+            }
+            reloadNeeded = true
+        }
+        val saveFormData = prefs.saveFormData() && websiteStorage
         if (saveFormData != appliedSaveFormData) {
             appliedSaveFormData = saveFormData
             for (tab in tabs) tab.webView.settings.saveFormData = saveFormData
@@ -1573,6 +1632,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkForUpdates(manual: Boolean) {
+        if (!manual && !prefs.autoCheckUpdates()) return
         UpdateChecker.checkAsync({ info, networkError ->
             if (isFinishing || isDestroyed) return@checkAsync
             prefs.setLastUpdateCheckAt(System.currentTimeMillis())

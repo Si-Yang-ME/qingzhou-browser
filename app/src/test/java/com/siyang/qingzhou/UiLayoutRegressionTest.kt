@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou
 
 import android.app.Activity
@@ -11,6 +12,7 @@ import com.siyang.qingzhou.core.design.GlassIconButton
 import com.siyang.qingzhou.core.design.GlassProgress
 import com.siyang.qingzhou.core.design.GlassSwitch
 import com.siyang.qingzhou.core.design.GlassTabBar
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,7 +39,9 @@ class UiLayoutRegressionTest {
             R.layout.dialog_tabs,
             R.layout.item_library,
             R.layout.item_tab,
-            R.layout.view_error_state
+            R.layout.view_error_state,
+            R.layout.activity_consent,
+            R.layout.activity_legal
         ).forEach { checkLayout(activity, it, w, h) }
     }
 
@@ -49,7 +53,8 @@ class UiLayoutRegressionTest {
             R.layout.activity_settings_watch,
             R.layout.activity_main_watch,
             R.layout.activity_library_watch,
-            R.layout.item_library_watch
+            R.layout.item_library_watch,
+            R.layout.activity_consent
         ).forEach { checkLayout(activity, it, size, size) }
     }
 
@@ -58,8 +63,23 @@ class UiLayoutRegressionTest {
         val activity = createActivity()
         val w = dp(activity, 900f)
         val h = dp(activity, 1200f)
-        listOf(R.layout.activity_settings, R.layout.activity_main, R.layout.activity_library)
+        listOf(R.layout.activity_settings, R.layout.activity_main, R.layout.activity_library,
+            R.layout.activity_consent, R.layout.activity_legal)
             .forEach { checkLayout(activity, it, w, h) }
+    }
+
+    @Test
+    fun consentSwitchesAreOptInByDefault() {
+        val activity = createActivity()
+        val root = LayoutInflater.from(activity).inflate(R.layout.activity_consent, null)
+        val switches = mutableListOf<GlassSwitch>()
+        fun walk(v: View) {
+            if (v is GlassSwitch) switches.add(v)
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(root)
+        assertTrue("consent screen must expose granular switches", switches.size >= 4)
+        switches.forEach { assertFalse("GDPR: ${it.resources.getResourceEntryName(it.id)} must default off", it.isChecked) }
     }
 
     @Test

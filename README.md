@@ -2,7 +2,7 @@
 
 一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + 自绘液态玻璃 View + 系统 WebView**，采用 iOS 26 Liquid Glass 风格视觉语言（通透折射、镜面高光、双层描边、胶囊控件与 iOS 系统色），全部可见控件本地自绘、零标准控件外观，一套代码覆盖手机、折叠屏、平板、手表及各类异形屏幕。
 
-当前版本：**1.3.7**（`versionCode=8`），代码按 `core` 与 `feature` 分层拆分为 10 个 Gradle 模块。
+当前版本：**1.3.8**（`versionCode=9`，最终版本），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
 
 ![轻舟浏览器多端界面预览](docs/ui-preview.png)
 
@@ -12,7 +12,7 @@
 
 ## 为什么是“轻舟”
 
-- **原生且模块化**：全部使用 Kotlin 与标准 Android View 体系，不依赖 Compose 或跨端框架；核心纯逻辑、数据、更新、设计系统、导航契约与功能界面分别落在独立模块，边界清晰、可单独测试。
+- **原生且模块化**：全部使用 Kotlin 与标准 Android View 体系，不依赖 Compose 或跨端框架；核心纯逻辑、数据、隐私同意、更新、设计系统、导航契约与功能界面分别落在独立模块，边界清晰、可单独测试；`feature` 之间无横向依赖。
 - **功能齐全**：多标签、地址栏智能解析与联想、本地起始页、书签、历史、下载管理、页内查找、网页分享、桌面模式、无图模式、深色与动态取色、无痕浏览、阅读器模式、稍后阅读、追踪拦截、打印/PDF、字体缩放、键盘快捷键与资料库 JSON 备份。
 - **自己会适应**：`DeviceProfile` 纯规则引擎 + 多维度资源限定符（宽度、高度、方形、圆屏、超宽、极矮、极小），覆盖手机、折叠屏、平板、手表、方形屏、车机/电视窗口与分屏，并钳制字体缩放与触控目标，避免重叠、截断与零高度视口。
 - **流畅而克制**：统一动画层提供面板滑入、标签交叉淡入、列表交错入场与轻按反馈，尊重用户动画开关与系统动画缩放；不使用第三方统计 SDK，不申请定位/相机/麦克风，不允许网页访问本地文件，不绕过 SSL 错误。
@@ -50,6 +50,7 @@
 | 设置 | 搜索引擎（必应 / 百度 / Google / DuckDuckGo）、外观主题（跟随系统 / 浅色 / 深色）、保存历史、阻止第三方 Cookie、桌面模式、页面缩放、无图模式、安全浏览、界面动画开关、启动自动检查更新 |
 | 数据清理 | 一键清除 Cookie、WebStorage、表单数据、HTTP 认证、缓存、历史与标签缓存；菜单可清除当前站点数据 |
 | 隐私统计 | 本地统计最常拦截的追踪域名与拦截次数，仅保存域名与计数，不上传 |
+| 欧盟合规交互 | 首次启动明示同意闸门（`ConsentActivity`）：网站存储、浏览历史、自动更新检查、通知权限四项默认全部关闭；可随时逐项撤回，撤回与同意同样简单；`LegalActivity` 内置 GDPR Art. 13 隐私声明与完整 GPL-3.0 文本；支持结构化 JSON 导出个人数据与一键删除全部个人数据 |
 
 ### 自动更新（1.3.2 强化）
 
@@ -60,6 +61,18 @@
 - **幂等更新状态机**：同一版本已校验通过的缓存 APK 再次点击**直接安装**，绝不重复下载；下载中重复点击复用同一个进度窗口；状态持久化，进程重启后可恢复待安装状态，被强杀的半成品状态会被安全清理。
 - **安装权限引导**：缺少“安装未知应用”权限时打开系统设置，返回后自动继续安装；经 `FileProvider` 拉起系统安装器。
 - **严格信任边界**：APK 与 `.sha256` 仅接受 `https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/<tag>/qingzhou-browser-<tag>.apk` 形式的本项目 Release 资产，拒绝查询参数、路径穿越、外部域名与明文 HTTP。
+
+### 1.3.8 最终版：GPL-3.0 开源与欧盟 GDPR / ePrivacy 合规
+
+| 类别 | 变更内容 |
+| --- | --- |
+| 开源许可 | 新增官方 GNU GPL-3.0 全文 `LICENSE`（674 行）并打包为 `app/src/main/assets/LICENSE-GPL-3.0.txt`；全部 75 个 Kotlin 与 85 个 XML 源文件加注 `SPDX-License-Identifier: GPL-3.0-only`；设置页提供「开源许可与源代码」入口，满足 GPLv3 §5/§6 的许可展示与对应源码提供义务 |
+| 明示同意闸门 | 新增 `core:privacy` 与 `feature:consent` 模块。`ConsentPolicy` 为纯函数隐私规则，四项可选处理（网站存储、浏览历史、自动更新检查、通知）默认全部关闭；首次启动在完成选择前不创建 WebView、不写 Cookie/DOM Storage、不发起自动更新请求、不申请系统通知权限；返回键等同于「仅允许必要」，拒绝与同意同样容易 |
+| 法律依据披露 | `PrivacyNotice` 按 GDPR Art. 13/14 与 ePrivacy Art. 5(3) 列出控制者、处理目的与合法基础、数据类别、保留期限、第三方接收方与跨境传输、数据主体权利、儿童保护与监管投诉渠道；应用内可随时查看 |
+| 数据主体权利 | 设置页新增「管理同意 / 撤回同意」「隐私声明与法律依据」「导出我的个人数据」「删除全部个人数据」；导出包含书签、历史、阅读列表、下载记录与同意记录的结构化 JSON（Art. 15/20）；删除涵盖 SQLite、下载文件、更新缓存、Cookie、WebStorage、表单与同意记录（Art. 17） |
+| 同意门控生效边界 | `Prefs` 在读取边界以有效同意校验历史与更新开关，旧版本遗留的偏好值未经重新同意不会继续生效；`WebViewConfigurator` 在未同意网站存储时禁用 Cookie / DOM Storage / 表单数据库并强制拦截第三方 Cookie；撤回同意即时清空 Cookie 与 WebStorage 并刷新页面 |
+| 已修复模块 bug | 修复 `LibraryActivity` 从后台返回后未重新注册下载监听导致的进度不刷新；`DownloadEngine` 暂停/取消与异常竞态误标失败、重定向未校验目标白名单；`DownloadRules.canResume` 未校验 Content-Range 总长度；`UpdateDownloader` 取消标志被入口重置、重定向未校验 GitHub 官方主机；`UpdateChecker` 与 `UpdateDownloader` 增加重定向主机校验；`UpdateController` 取消标志竞态；`SettingsActivity` 受同意门控的开关与真实状态同步 |
+| 回归检验 | `UiLayoutRegressionTest` 扩展至手机/平板/手表 20 次布局检验（14 套布局）并新增「同意页全部开关默认关闭」断言与绘制冒烟；新增 `ConsentPolicyTest` 覆盖同意有效性、隐私默认、逐项撤回与第三方 Cookie 门控 |
 
 ### 1.3.7 界面显示修复与稳定性增强
 
@@ -298,9 +311,9 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 | 检查项 | 结果 |
 | --- | --- |
-| `test` | **30 个测试套件、162 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
+| `test` | **32 个测试套件、176 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
 | `lint` | **0 Error** |
-| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.3.7`（`versionCode 8`） |
+| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.3.8`（`versionCode 9`） |
 | 更新链路实测 | 已实测 `latest` API、Releases 列表 API、公开 Atom Feed 与 Release APK 的 HEAD 可达性 |
 
 单元测试覆盖：
@@ -309,6 +322,8 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 - `core:download`：`DownloadRulesTest`，覆盖 URL 协议白名单、路径穿越清洗、RFC 5987 文件名解析、重名去重与 Range 续传判定。
 - `core:common` 额外包含 `DeviceProfileTest`，覆盖手表、方形、超矮横屏、折叠屏、超宽桌面、超大字体与超长屏等极端窗口。
 - `core:update`：`UpdateCheckerTest`、`UpdatePolicyTest`、`ApkSignatureTest`，覆盖 Linux 风格版本比较、草稿/预发布过滤、JSON 数组与 Atom 标签解析、API 限流时的公开资产构造、SHA-256 清单与冲突检测、缓存复用、退避策略、签名指纹与篡改检测。
+- `core:privacy`：`ConsentPolicyTest`，覆盖缺失/过期同意、隐私默认、逐项撤回、第三方 Cookie 授权前置条件与个人数据导出格式。
+- `app`：`UiLayoutRegressionTest` 覆盖 14 套布局在手机/平板/手表 20 次测量中的尺寸、标签列不被开关吞并、绘制冒烟与 GDPR 默认关闭断言。
 
 **验证边界**：当前构建环境为无图形界面的 Linux 容器，未连接 Android 真机或模拟器，因此上述结果来自编译、JVM 单元测试、Android Lint 与 `apksigner` 校验，尚未进行真机交互与多设备界面实测。
 
@@ -329,8 +344,8 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 ## 资料来源
 
-- `gradle.properties:8-9`：版本真源 `qzVersionName=1.3.7`、`qzVersionCode=8`
-- `settings.gradle`：10 个 Gradle 模块清单
+- `gradle.properties:8-9`：版本真源 `qzVersionName=1.3.8`、`qzVersionCode=9`
+- `settings.gradle`：12 个 Gradle 模块清单
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateChecker.kt:23-190`：多通道更新检查、Atom 备用通道与资产信任规则
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateDownloader.kt:15-137`：应用内下载、断点续传与完整性校验
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateController.kt`：幂等更新状态机与异常兜底
@@ -345,4 +360,8 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 ## 许可
 
-本工程为个人学习与自用项目，未附带开源许可证文件；如需开源，请先补充 `LICENSE`。
+本工程以 **GNU General Public License v3.0 only（GPL-3.0-only）** 发布。
+
+- 完整许可证文本见根目录 [`LICENSE`](LICENSE)，并随 APK 打包于 `assets/LICENSE-GPL-3.0.txt`，应用内「设置 → 开源许可与源代码」可直接阅读。
+- 对应源代码位于 <https://github.com/Si-Yang-ME/qingzhou-browser>；你可以自由运行、研究、修改与再分发，但再分发时必须保留相同许可证与版权/SPDX 声明、提供对应源码，并遵守 GPLv3 全部条款。
+- 本程序按「原样」提供，不提供任何明示或默示担保；具体权利与义务以 `LICENSE` 全文为准。

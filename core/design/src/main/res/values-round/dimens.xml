@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <dimen name="watch_padding">10dp</dimen>
     <dimen name="nav_touch_size">38dp</dimen>

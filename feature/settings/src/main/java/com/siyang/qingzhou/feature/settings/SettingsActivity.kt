@@ -1,5 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.feature.settings
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -18,11 +20,19 @@ import com.siyang.qingzhou.core.data.Prefs
 import com.siyang.qingzhou.core.design.GlassSwitch
 import com.siyang.qingzhou.core.design.GlassToolbar
 import com.siyang.qingzhou.core.design.AdaptiveWindow
+import com.siyang.qingzhou.feature.consent.ConsentActivity
+import com.siyang.qingzhou.feature.consent.LegalActivity
 import com.siyang.qingzhou.core.design.MotionUtils
 import com.siyang.qingzhou.core.design.UiUtils
+import com.siyang.qingzhou.core.download.DownloadEngine
+import com.siyang.qingzhou.core.privacy.ConsentStore
+import com.siyang.qingzhou.core.privacy.PersonalDataExport
+import com.siyang.qingzhou.core.privacy.PrivacyNotice
 import com.siyang.qingzhou.core.update.UpdateChecker
 import com.siyang.qingzhou.core.update.UpdateController
+import com.siyang.qingzhou.core.update.UpdateDownloader
 import com.siyang.qingzhou.core.update.UpdateInfo
+import org.json.JSONObject
 import java.io.IOException
 import java.util.Locale
 
@@ -66,6 +76,39 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private val personalDataLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val db = BrowserDatabase.getInstance(this)
+            val bookmarks = db.getBookmarks().map { item ->
+                JSONObject().put("title", item.title).put("url", item.url).put("created_at", item.createdAt)
+            }
+            val history = db.getHistory().map { item ->
+                JSONObject().put("title", item.title).put("url", item.url)
+                    .put("visited_at", item.visitedAt).put("visit_count", item.visitCount)
+            }
+            val reading = db.getReadingItems().map { item ->
+                JSONObject().put("title", item.title).put("url", item.url).put("created_at", item.createdAt)
+            }
+            val downloads = DownloadEngine.get(this).all().map { task ->
+                JSONObject().put("file_name", task.fileName).put("url", task.url)
+                    .put("state", task.state.name).put("created_at", task.createdAt)
+            }
+            val payload = PersonalDataExport.build(
+                bookmarks, history, reading, downloads, ConsentStore(this).exportJson()
+            )
+            contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(payload.toString(2).toByteArray(Charsets.UTF_8))
+            } ?: throw IOException("cannot open output")
+            Toast.makeText(this, getString(R.string.toast_data_exported,
+                bookmarks.size + history.size + reading.size + downloads.size), Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, R.string.toast_data_export_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val watch = UiUtils.isWatch(this)
@@ -93,26 +136,32 @@ class SettingsActivity : AppCompatActivity() {
         bindClick(R.id.row_check_update) { checkForUpdates(true) }
         bindClick(R.id.row_clear_data) { confirmClearBrowsingData() }
         bindClick(R.id.row_privacy_report) { showPrivacyReport() }
+        bindClick(R.id.row_manage_consent) { startActivity(ConsentActivity.intent(this)) }
+        bindClick(R.id.row_privacy_notice) { startActivity(LegalActivity.intent(this, LegalActivity.DOC_NOTICE)) }
+        bindClick(R.id.row_license) { startActivity(LegalActivity.intent(this, LegalActivity.DOC_LICENSE)) }
+        bindClick(R.id.row_export_data) { exportPersonalData() }
+        bindClick(R.id.row_delete_data) { confirmDeleteAllPersonalData() }
         bindClick(R.id.row_about) { showAbout() }
         bindClick(R.id.row_export_library) { exportLibrary() }
         bindClick(R.id.row_import_library) {
             importLauncher.launch(arrayOf("application/json", "text/plain"))
         }
 
-        bindSwitch(R.id.switch_history, R.id.row_history, prefs.saveHistory(), prefs::setSaveHistory)
-        bindSwitch(R.id.switch_cookies, R.id.row_cookies, prefs.blockThirdPartyCookies(),
+        bindConsentGatedSwitch(R.id.switch_history, R.id.row_history, prefs::saveHistory, prefs::setSaveHistory)
+        bindConsentGatedSwitch(R.id.switch_cookies, R.id.row_cookies, prefs::blockThirdPartyCookies,
             prefs::setBlockThirdPartyCookies)
         bindSwitch(R.id.switch_safe_browsing, R.id.row_safe_browsing, prefs.safeBrowsing(),
             prefs::setSafeBrowsing)
         bindSwitch(R.id.switch_tracker, R.id.row_tracker, prefs.blockTrackers(), prefs::setBlockTrackers)
         bindSwitch(R.id.switch_https, R.id.row_https, prefs.httpsFirst(), prefs::setHttpsFirst)
-        bindSwitch(R.id.switch_autofill, R.id.row_autofill, prefs.saveFormData(), prefs::setSaveFormData)
+        bindConsentGatedSwitch(R.id.switch_autofill, R.id.row_autofill,
+            { prefs.saveFormData() && prefs.websiteStorage() }, prefs::setSaveFormData)
         bindSwitch(R.id.switch_desktop, R.id.row_desktop, prefs.desktopMode(), prefs::setDesktopMode)
         bindSwitch(R.id.switch_zoom, R.id.row_zoom, prefs.zoomEnabled(), prefs::setZoomEnabled)
         bindSwitch(R.id.switch_images, R.id.row_images, prefs.blockImages(), prefs::setBlockImages)
         bindSwitch(R.id.switch_darkening, R.id.row_darkening, prefs.webDarkening(), prefs::setWebDarkening)
-        bindSwitch(R.id.switch_auto_update, R.id.row_auto_update, prefs.autoCheckUpdates(),
-            prefs::setAutoCheckUpdates)
+        bindConsentGatedSwitch(R.id.switch_auto_update, R.id.row_auto_update,
+            prefs::autoCheckUpdates, prefs::setAutoCheckUpdates)
         bindSwitch(R.id.switch_animations, R.id.row_animations, prefs.animationsEnabled(),
             prefs::setAnimationsEnabled)
 
@@ -136,6 +185,34 @@ class SettingsActivity : AppCompatActivity() {
         toggle.isChecked = initial
         toggle.setOnCheckedChangeListener { _, checked ->
             setter(checked)
+            MotionUtils.pulse(toggle, 0.94f)
+        }
+        findViewById<View>(rowId)?.setOnClickListener { toggle.toggle() }
+    }
+
+    /** Keeps the switch visual state in sync with the effective consent-gated preference. */
+    private fun bindConsentGatedSwitch(
+        switchId: Int,
+        rowId: Int,
+        getter: () -> Boolean,
+        setter: (Boolean) -> Unit
+    ) {
+        val toggle = findViewById<GlassSwitch>(switchId) ?: return
+        toggle.isChecked = getter()
+        toggle.setOnCheckedChangeListener { _, checked ->
+            setter(checked)
+            val effective = getter()
+            if (checked != effective) {
+                toggle.isChecked = effective
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.settings_consent_manage_title)
+                    .setMessage(R.string.consent_intro)
+                    .setNegativeButton(R.string.action_cancel, null)
+                    .setPositiveButton(R.string.action_allow) { _, _ ->
+                        startActivity(ConsentActivity.intent(this))
+                    }
+                    .show()
+            }
             MotionUtils.pulse(toggle, 0.94f)
         }
         findViewById<View>(rowId)?.setOnClickListener { toggle.toggle() }
@@ -257,6 +334,45 @@ class SettingsActivity : AppCompatActivity() {
         }
         prefs.bumpDataResetVersion()
         Toast.makeText(this, R.string.settings_clear_done, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun exportPersonalData() {
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT).format(java.util.Date())
+        personalDataLauncher.launch("qingzhou-personal-data-$stamp.json")
+    }
+
+    private fun confirmDeleteAllPersonalData() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_delete_data_confirm_title)
+            .setMessage(R.string.settings_delete_data_confirm_message)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.action_clear) { _, _ -> deleteAllPersonalData() }
+            .show()
+    }
+
+    /** GDPR Art. 17: complete local erasure, including downloads and the consent record. */
+    private fun deleteAllPersonalData() {
+        BrowserDatabase.getInstance(this).apply {
+            clearHistory()
+            writableDatabase.delete("bookmarks", null, null)
+            writableDatabase.delete("reading_list", null, null)
+        }
+        val downloads = DownloadEngine.get(this)
+        downloads.all().forEach { downloads.delete(it.id, removeFile = true) }
+        UpdateDownloader.cleanupAll(this)
+        val cookies = CookieManager.getInstance()
+        cookies.removeAllCookies(null)
+        cookies.flush()
+        WebStorage.getInstance().deleteAllData()
+        WebViewDatabase.getInstance(this).apply {
+            clearFormData()
+            clearHttpAuthUsernamePassword()
+        }
+        prefs.clearPersonalData()
+        prefs.bumpDataResetVersion()
+        Toast.makeText(this, R.string.toast_data_deleted, Toast.LENGTH_LONG).show()
+        startActivity(ConsentActivity.intent(this))
+        finish()
     }
 
     private fun exportLibrary() {

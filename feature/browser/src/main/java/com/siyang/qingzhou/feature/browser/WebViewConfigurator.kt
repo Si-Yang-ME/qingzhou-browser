@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.feature.browser
 
 import android.annotation.SuppressLint
@@ -22,8 +23,9 @@ object WebViewConfigurator {
         val resolvedUa = baseUserAgent ?: settings.userAgentString.orEmpty()
         settings.apply {
             javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
+            // ePrivacy Art. 5(3): device storage is only writable after explicit consent.
+            domStorageEnabled = prefs.websiteStorage()
+            databaseEnabled = prefs.websiteStorage()
             allowFileAccess = false
             allowContentAccess = false
             loadsImagesAutomatically = true
@@ -40,7 +42,7 @@ object WebViewConfigurator {
             defaultTextEncodingName = "utf-8"
             cacheMode = WebSettings.LOAD_DEFAULT
             textZoom = prefs.textZoomPercent()
-            saveFormData = prefs.saveFormData()
+            saveFormData = prefs.saveFormData() && prefs.websiteStorage()
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, prefs.webDarkening())
@@ -54,8 +56,9 @@ object WebViewConfigurator {
     @JvmStatic
     fun applyCookies(web: WebView, prefs: Prefs, incognito: Boolean) {
         val cookies = CookieManager.getInstance()
-        cookies.setAcceptCookie(!incognito)
-        cookies.setAcceptThirdPartyCookies(web, !incognito && !prefs.blockThirdPartyCookies())
+        val allowed = !incognito && prefs.websiteStorage()
+        cookies.setAcceptCookie(allowed)
+        cookies.setAcceptThirdPartyCookies(web, allowed && !prefs.blockThirdPartyCookies())
     }
 
     @JvmStatic
@@ -68,7 +71,9 @@ object WebViewConfigurator {
         settings.setSupportZoom(prefs.zoomEnabled())
         settings.builtInZoomControls = prefs.zoomEnabled()
         settings.safeBrowsingEnabled = prefs.safeBrowsing()
-        settings.saveFormData = prefs.saveFormData()
+        settings.domStorageEnabled = prefs.websiteStorage()
+        settings.databaseEnabled = prefs.websiteStorage()
+        settings.saveFormData = prefs.saveFormData() && prefs.websiteStorage()
         settings.textZoom = prefs.textZoomPercent()
         applyCookies(web, prefs, incognito)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {

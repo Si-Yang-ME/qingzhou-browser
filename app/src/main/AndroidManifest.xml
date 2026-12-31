@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -79,6 +80,19 @@
             android:parentActivityName="com.siyang.qingzhou.feature.browser.MainActivity"
             android:theme="@style/Theme.Qingzhou"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.siyang.qingzhou.feature.consent.ConsentActivity"
+            android:exported="false"
+            android:label="@string/consent_title"
+            android:theme="@style/Theme.Qingzhou" />
+
+        <activity
+            android:name="com.siyang.qingzhou.feature.consent.LegalActivity"
+            android:exported="false"
+            android:label="@string/legal_title"
+            android:parentActivityName="com.siyang.qingzhou.feature.settings.SettingsActivity"
+            android:theme="@style/Theme.Qingzhou" />
     </application>
 
 </manifest>

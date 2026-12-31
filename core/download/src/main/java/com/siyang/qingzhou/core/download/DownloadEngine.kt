@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package com.siyang.qingzhou.core.download
 
 import android.content.Context
@@ -235,6 +236,11 @@ class DownloadEngine private constructor(context: Context) {
                 var resumeFrom = if (part.isFile) part.length() else 0L
                 var conn = openConnection(task.url, resumeFrom)
                 var code = conn.responseCode
+                // Redirects must not silently escape the HTTP(S) URL allowlist.
+                if (!DownloadRules.isAllowedUrl(conn.url?.toString())) {
+                    conn.disconnect()
+                    throw IOException("重定向目标不受支持")
+                }
                 if (code == 206 && !DownloadRules.canResume(code, conn.getHeaderField("Content-Range"), resumeFrom)) {
                     conn.disconnect()
                     part.delete()
@@ -319,6 +325,14 @@ class DownloadEngine private constructor(context: Context) {
                 notify(task)
                 return
             } catch (e: IOException) {
+                if (cancelIds.contains(id)) {
+                    finishCancelled(task, part)
+                    return
+                }
+                if (pauseIds.contains(id)) {
+                    finishPaused(task)
+                    return
+                }
                 if (attempt < 2) {
                     try { Thread.sleep(600L * (attempt + 1)) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); return }
                     continue
@@ -334,6 +348,14 @@ class DownloadEngine private constructor(context: Context) {
                 notify(task)
                 return
             } catch (e: Exception) {
+                if (cancelIds.contains(id)) {
+                    finishCancelled(task, part)
+                    return
+                }
+                if (pauseIds.contains(id)) {
+                    finishPaused(task)
+                    return
+                }
                 task = task.copy(
                     state = DownloadState.FAILED,
                     error = e.message ?: "下载失败",

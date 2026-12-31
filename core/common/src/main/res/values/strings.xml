@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="app_name">轻舟浏览器</string>
     <string name="app_tagline">轻巧、干净的原生 Android 浏览器</string>
@@ -138,7 +139,7 @@
     <string name="settings_clear_done">浏览数据已清除</string>
     <string name="settings_about_title">关于轻舟浏览器</string>
     <string name="settings_about_desc">版本 %1$s</string>
-    <string name="settings_about_message">轻舟浏览器 %1$s\n\nKotlin 多模块架构，采用本地自绘液态玻璃界面与应用内断点续传下载，支持手机、平板、折叠屏、手表及各类异形屏幕自适应；包含多标签、书签、历史、资料库、页面查找、阅读器、无痕浏览与同签名自动更新。\n\n网页由系统 Android WebView 渲染；应用不收集、不上传任何个人数据。</string>
+    <string name="settings_about_message">轻舟浏览器 %1$s\n\nKotlin 多模块架构，采用本地自绘液态玻璃界面与应用内断点续传下载，支持手机、平板、折叠屏、手表及各类异形屏幕自适应；包含多标签、书签、历史、资料库、页面查找、阅读器、无痕浏览与同签名自动更新。\n\n以 GPL-3.0-only 开源发布，完整源码与许可证见「开源许可与源代码」。遵循 GDPR 与 ePrivacy：可选处理默认关闭，仅在你明确同意后启用，所有本地数据可随时导出或删除；网页由系统 Android WebView 渲染，不含广告或分析 SDK。</string>
     <string name="settings_made_with">使用 Kotlin 与 Android View 构建</string>
 
     <string name="update_found_title">发现新版本 %1$s</string>
@@ -278,4 +279,53 @@
     <string name="privacy_report_top">最常拦截的追踪域名：%1$s</string>
     <string name="privacy_report_none">暂无追踪域名记录</string>
     <string name="toast_download_complete">下载完成：%1$s</string>
+
+    <!-- 1.3.8: GDPR / ePrivacy consent, data subject rights and GPL-3.0 disclosure -->
+    <string name="action_allow">允许</string>
+    <string name="consent_title">隐私与同意</string>
+    <string name="consent_headline">你的数据，由你决定</string>
+    <string name="consent_intro">轻舟浏览器尊重你的隐私。依据欧盟 GDPR 与 ePrivacy 指令，除维持浏览器基本运行所必需的本地设置外，任何可选数据处理都必须先获得你自由、具体、知情且明确的同意。以下选项默认全部关闭，你可以随时在「设置 → 隐私与同意」中以同样简单的方式撤回。</string>
+    <string name="consent_section_necessary">严格必要（始终启用）</string>
+    <string name="consent_necessary_desc">主题、搜索引擎、标签页状态与同意记录仅保存在本机，用于提供你请求的功能，不上传、不用于画像，无需同意。</string>
+    <string name="consent_section_optional">可选处理（默认关闭）</string>
+    <string name="consent_storage_title">允许网站存储</string>
+    <string name="consent_storage_desc">允许访问的网站写入 Cookie 与本地存储；关闭时禁用存储并默认拦截第三方 Cookie 与追踪器。</string>
+    <string name="consent_history_title">保存浏览历史</string>
+    <string name="consent_history_desc">在本机记录访问过的网页（最多 1000 条），无痕模式始终不记录。</string>
+    <string name="consent_updates_title">启动时自动检查更新</string>
+    <string name="consent_updates_desc">向 GitHub Releases 发送版本号与网络地址以检查新版本；关闭后仍可手动单次检查。</string>
+    <string name="consent_notifications_title">下载与更新通知</string>
+    <string name="consent_notifications_desc">申请系统通知权限以显示下载进度与更新结果；拒绝不影响下载功能。</string>
+    <string name="consent_save">保存我的选择</string>
+    <string name="consent_necessary_only">仅允许必要</string>
+    <string name="consent_accept_all">全部同意</string>
+    <string name="consent_view_notice">隐私声明</string>
+    <string name="consent_view_license">GPL-3.0 许可</string>
+    <string name="consent_footer">本应用不面向 16 岁以下儿童，不含广告或分析 SDK，不上传个人数据。完整披露见隐私声明。</string>
+    <string name="consent_notification_permission_title">允许下载通知？</string>
+    <string name="consent_notification_permission_message">仅用于在设备本地显示下载进度与更新结果，不会向任何服务器发送通知相关数据。你可以随时在系统设置中关闭。</string>
+
+    <string name="legal_title">法律与许可</string>
+    <string name="legal_notice_title">隐私声明</string>
+    <string name="legal_license_title">开源许可</string>
+    <string name="legal_notice_heading">GDPR Art. 13 / ePrivacy 隐私声明</string>
+    <string name="legal_license_heading">GNU General Public License v3.0 only</string>
+    <string name="legal_license_missing">完整许可证文本未找到，请访问源码仓库：%1$s</string>
+
+    <string name="settings_section_privacy_rights">隐私权利与法律依据</string>
+    <string name="settings_consent_manage_title">管理同意 / 撤回同意</string>
+    <string name="settings_consent_manage_desc">逐项修改或撤回可选处理，撤回与同意同样简单</string>
+    <string name="settings_privacy_notice_title">隐私声明与法律依据</string>
+    <string name="settings_privacy_notice_desc">查看数据类别、目的、保留期限、接收方与 GDPR 权利</string>
+    <string name="settings_export_data_title">导出我的个人数据</string>
+    <string name="settings_export_data_desc">以结构化 JSON 导出书签、历史、阅读列表、下载记录与同意记录（GDPR Art. 15 / 20）</string>
+    <string name="settings_delete_data_title">删除全部个人数据</string>
+    <string name="settings_delete_data_desc">清除本机历史、书签、下载记录与文件、Cookie、网站存储及同意记录</string>
+    <string name="settings_license_title">开源许可与源代码</string>
+    <string name="settings_license_desc">以 GPL-3.0-only 发布，查看完整许可证与源码仓库</string>
+    <string name="toast_data_exported">个人数据已导出（%1$d 条记录）</string>
+    <string name="toast_data_export_failed">导出失败，请重试</string>
+    <string name="toast_data_deleted">全部个人数据已删除，请重新作出隐私选择</string>
+    <string name="settings_delete_data_confirm_title">删除全部个人数据？</string>
+    <string name="settings_delete_data_confirm_message">将永久删除本机所有书签、历史、阅读列表、下载记录与文件、Cookie、网站存储及同意记录，并回到首次隐私选择界面。此操作不可撤销。</string>
 </resources>

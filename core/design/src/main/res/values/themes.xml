@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Theme keeps Material3 as an attribute carrier; all visible widgets are self-drawn glass views. -->
