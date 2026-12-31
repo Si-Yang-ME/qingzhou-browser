@@ -63,6 +63,15 @@ class GlassProgress @JvmOverloads constructor(
 
     fun getProgress(): Int = progressValue
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val desiredW = GlassTokens.dp(context, 120f).toInt() + paddingLeft + paddingRight
+        val desiredH = GlassTokens.dp(context, 6f).toInt() + paddingTop + paddingBottom
+        setMeasuredDimension(
+            View.resolveSize(desiredW, widthMeasureSpec),
+            View.resolveSize(desiredH, heightMeasureSpec)
+        )
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()

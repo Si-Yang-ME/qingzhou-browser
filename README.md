@@ -2,7 +2,7 @@
 
 一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + 自绘液态玻璃 View + 系统 WebView**，采用 iOS 26 Liquid Glass 风格视觉语言（通透折射、镜面高光、双层描边、胶囊控件与 iOS 系统色），全部可见控件本地自绘、零标准控件外观，一套代码覆盖手机、折叠屏、平板、手表及各类异形屏幕。
 
-当前版本：**1.3.6**（`versionCode=7`），代码按 `core` 与 `feature` 分层拆分为 10 个 Gradle 模块。
+当前版本：**1.3.7**（`versionCode=8`），代码按 `core` 与 `feature` 分层拆分为 10 个 Gradle 模块。
 
 ![轻舟浏览器多端界面预览](docs/ui-preview.png)
 
@@ -60,6 +60,17 @@
 - **幂等更新状态机**：同一版本已校验通过的缓存 APK 再次点击**直接安装**，绝不重复下载；下载中重复点击复用同一个进度窗口；状态持久化，进程重启后可恢复待安装状态，被强杀的半成品状态会被安全清理。
 - **安装权限引导**：缺少“安装未知应用”权限时打开系统设置，返回后自动继续安装；经 `FileProvider` 拉起系统安装器。
 - **严格信任边界**：APK 与 `.sha256` 仅接受 `https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/<tag>/qingzhou-browser-<tag>.apk` 形式的本项目 Release 资产，拒绝查询参数、路径穿越、外部域名与明文 HTTP。
+
+### 1.3.7 界面显示修复与稳定性增强
+
+| 类别 | 修复内容 |
+| --- | --- |
+| 大面积空白根因 | `GlassSwitch` 继承裸 `View` 且未覆写 `onMeasure`，`wrap_content` 时测得整行宽度、高度 0，挤占同排文字容器，导致设置页含开关的分组整片空白；现为全部自绘控件补齐固有尺寸测量（`GlassSwitch` 52×32dp、`GlassIconButton` 44×44dp、`GlassButton` 按文字/图标自适应、`GlassProgress` 与 `GlassTabBar` 明确高宽） |
+| 工具栏空按钮 | `GlassToolbar` 默认提供返回箭头并按当前主题自动着色，修复设置/资料库等页面左上角圆形按钮无图标的问题 |
+| 玻璃质感 | `GlassPainter` 内层描边补齐 `STROKE` 样式，修复原先误以半透明填充覆盖卡片内部导致的发灰、发白 |
+| 更新稳定性 | `UpdateController` 为下载准备与下载线程增加兜底异常捕获，任何非预期异常均复位状态、关闭进度弹窗并给出重试入口，避免更新卡死 |
+| 下载一致性 | `DownloadEngine` 入队时即按 URL 推断文件名，且下载过程中不再单方面改写显示名，保证数据库文件名与磁盘路径一致 |
+| 布局回归检验 | 新增 `UiLayoutRegressionTest`，在手机、平板、手表尺寸下 inflate 16 套布局，断言 Glass 控件不塌缩、开关不吞并标签列，并执行完整绘制冒烟 |
 
 ### 1.3.6 液态玻璃 UI、通用下载与全设备适配
 
@@ -287,9 +298,9 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 | 检查项 | 结果 |
 | --- | --- |
-| `test` | **28 个测试套件、154 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
+| `test` | **30 个测试套件、162 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
 | `lint` | **0 Error** |
-| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.3.6`（`versionCode 7`） |
+| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.3.7`（`versionCode 8`） |
 | 更新链路实测 | 已实测 `latest` API、Releases 列表 API、公开 Atom Feed 与 Release APK 的 HEAD 可达性 |
 
 单元测试覆盖：
@@ -318,11 +329,12 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 ## 资料来源
 
-- `gradle.properties:8-9`：版本真源 `qzVersionName=1.3.6`、`qzVersionCode=7`
+- `gradle.properties:8-9`：版本真源 `qzVersionName=1.3.7`、`qzVersionCode=8`
 - `settings.gradle`：10 个 Gradle 模块清单
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateChecker.kt:23-190`：多通道更新检查、Atom 备用通道与资产信任规则
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateDownloader.kt:15-137`：应用内下载、断点续传与完整性校验
-- `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateController.kt:12-89`：幂等更新状态机
+- `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateController.kt`：幂等更新状态机与异常兜底
+- `app/src/test/java/com/siyang/qingzhou/UiLayoutRegressionTest.kt`：全设备布局尺寸与绘制回归检验
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdatePolicy.kt:5-110`：纯函数策略
 - `core/common/src/main/java/com/siyang/qingzhou/core/common/UrlSafety.kt`：外链白名单与追踪域名规则
 - `core/design/src/main/java/com/siyang/qingzhou/core/design/MotionUtils.kt`：统一动画层

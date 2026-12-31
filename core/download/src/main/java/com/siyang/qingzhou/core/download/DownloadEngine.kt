@@ -90,7 +90,8 @@ class DownloadEngine private constructor(context: Context) {
             } else {
                 val dir = targetDir()
                 val existingNames = dir.listFiles()?.map { it.name }?.toSet().orEmpty()
-                val wanted = fileName ?: suggestedName ?: "download"
+                val wanted = fileName ?: suggestedName
+                    ?: DownloadRules.guessFileName(url, null, mimeType).ifEmpty { "download" }
                 val finalName = DownloadRules.uniqueFileName(existingNames, DownloadRules.sanitizeFileName(wanted))
                 val now = System.currentTimeMillis()
                 task = DownloadTask(
@@ -254,10 +255,8 @@ class DownloadEngine private constructor(context: Context) {
                 val remoteTotal = conn.contentLengthLong
                 val total = if (remoteTotal > 0) resumeFrom + remoteTotal else -1L
                 val mime = conn.contentType?.substringBefore(';')?.trim().orEmpty()
-                val disposition = conn.getHeaderField("Content-Disposition")
-                val guessed = DownloadRules.guessFileName(task.url, disposition, mime)
+                // Keep the database file name and on-disk path in sync; only enrich MIME here.
                 if (task.mimeType.isEmpty() && mime.isNotEmpty()) task = task.copy(mimeType = mime)
-                if (task.fileName == "download" && guessed != "download") task = task.copy(fileName = guessed)
                 task = task.copy(totalBytes = total, downloadedBytes = resumeFrom,
                     updatedAt = System.currentTimeMillis())
                 store.update(task)

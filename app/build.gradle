@@ -71,6 +71,14 @@ android {
         checkReleaseBuilds false
         disable 'SetTextI18n'
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
+}
+
+tasks.withType(Test).configureEach {
+    systemProperty 'robolectric.dependency.repo.url', 'https://mirrors.tencent.com/nexus/repository/maven-public/'
+    systemProperty 'robolectric.dependency.repo.id', 'tencent'
 }
 
 dependencies {
@@ -83,4 +91,6 @@ dependencies {
     implementation project(':feature:library')
     implementation project(':feature:settings')
     implementation 'com.google.android.material:material:1.12.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
 }

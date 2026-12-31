@@ -101,6 +101,19 @@ class GlassButton @JvmOverloads constructor(
 
     private var downInBounds = false
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val iconW = if (icon != null) GlassTokens.dp(context, 20f) else 0f
+        val gap = if (icon != null && label.isNotEmpty()) GlassTokens.dp(context, 6f) else 0f
+        val textW = if (label.isEmpty()) 0f else textPaint.measureText(label.toString())
+        val desiredW = (textW + iconW + gap + GlassTokens.dp(context, 32f)).toInt() +
+            paddingLeft + paddingRight
+        val desiredH = GlassTokens.dp(context, 44f).toInt() + paddingTop + paddingBottom
+        setMeasuredDimension(
+            View.resolveSize(desiredW, widthMeasureSpec),
+            View.resolveSize(desiredH, heightMeasureSpec)
+        )
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!isEnabled) return false
         when (event.actionMasked) {

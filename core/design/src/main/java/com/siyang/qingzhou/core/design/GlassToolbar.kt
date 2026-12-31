@@ -3,6 +3,8 @@ package com.siyang.qingzhou.core.design
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.View
@@ -27,7 +29,7 @@ class GlassToolbar @JvmOverloads constructor(
     }
     private var title: CharSequence = ""
     private var subtitle: CharSequence = ""
-    private var navIcon: Drawable? = null
+    private var navIcon: Drawable? = ContextCompat.getDrawable(context, R.drawable.ic_back)?.mutate()
     private var navListener: OnClickListener? = null
     private var navPressed = false
     private val navButton = View(context)
@@ -121,6 +123,7 @@ class GlassToolbar @JvmOverloads constructor(
 
         navIcon?.let { d ->
             val s = navR * 0.95f
+            d.colorFilter = PorterDuffColorFilter(GlassTokens.resolveOnSurface(context), PorterDuff.Mode.SRC_IN)
             d.setBounds((navCx - s / 2f).toInt(), (navCy - s / 2f).toInt(),
                 (navCx + s / 2f).toInt(), (navCy + s / 2f).toInt())
             d.draw(canvas)

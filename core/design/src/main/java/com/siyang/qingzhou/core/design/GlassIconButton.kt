@@ -136,6 +136,14 @@ class GlassIconButton @JvmOverloads constructor(
         }
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val desired = GlassTokens.dp(context, 44f).toInt()
+        setMeasuredDimension(
+            View.resolveSize(desired + paddingLeft + paddingRight, widthMeasureSpec),
+            View.resolveSize(desired + paddingTop + paddingBottom, heightMeasureSpec)
+        )
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!isEnabled) return false
         when (event.actionMasked) {

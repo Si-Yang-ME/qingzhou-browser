@@ -43,18 +43,30 @@ object UpdateController {
         }
 
         Thread({
-            val expected = UpdateDownloader.resolveExpectedSha256(info)
-            val apk = UpdateDownloader.cachedApk(activity, info)
-            val reusable = UpdatePolicy.canReuseCached(
-                prefs.updateVersion(), info.version, apk.isFile,
-                UpdateDownloader.sha256Of(apk), expected
-            ) && UpdateDownloader.verifyApkIntegrity(activity, apk, expected)
-            main.post {
-                if (activity.isFinishing || activity.isDestroyed) return@post
-                if (reusable) {
-                    installPrepared(activity, apk, info.version, prefs, expected)
-                } else {
-                    startDownload(activity, info, prefs, expected)
+            try {
+                val expected = UpdateDownloader.resolveExpectedSha256(info)
+                val apk = UpdateDownloader.cachedApk(activity, info)
+                val reusable = UpdatePolicy.canReuseCached(
+                    prefs.updateVersion(), info.version, apk.isFile,
+                    UpdateDownloader.sha256Of(apk), expected
+                ) && UpdateDownloader.verifyApkIntegrity(activity, apk, expected)
+                main.post {
+                    if (activity.isFinishing || activity.isDestroyed) return@post
+                    if (reusable) {
+                        installPrepared(activity, apk, info.version, prefs, expected)
+                    } else {
+                        startDownload(activity, info, prefs, expected)
+                    }
+                }
+            } catch (e: Exception) {
+                main.post {
+                    downloading = false
+                    activeInfo = null
+                    dismissDialog()
+                    prefs.setUpdateState(UpdatePolicy.State.FAILED.name)
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        showFailureDialog(activity, info, prefs, IOException(e.message ?: "prepare failed"))
+                    }
                 }
             }
         }, "qz-update-prepare").start()
@@ -139,6 +151,16 @@ object UpdateController {
                     prefs.setUpdateState(UpdatePolicy.State.FAILED.name)
                     if (!activity.isFinishing && !activity.isDestroyed) {
                         showFailureDialog(activity, info, prefs, e)
+                    }
+                }
+            } catch (e: Exception) {
+                main.post {
+                    downloading = false
+                    activeInfo = null
+                    dismissDialog()
+                    prefs.setUpdateState(UpdatePolicy.State.FAILED.name)
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        showFailureDialog(activity, info, prefs, IOException(e.message ?: "download failed"))
                     }
                 }
             }

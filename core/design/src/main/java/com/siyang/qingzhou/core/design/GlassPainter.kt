@@ -157,6 +157,7 @@ object GlassPainter {
         canvas.drawRoundRect(rect, maxOf(0f, r - stroke / 2f), maxOf(0f, r - stroke / 2f), borderPaint)
 
         innerPaint.shader = null
+        innerPaint.style = Paint.Style.STROKE
         innerPaint.color = ColorUtils.setAlphaComponent(Color.BLACK, if (night) 0x30 else 0x0C)
         innerPaint.strokeWidth = maxOf(0.75f, stroke * 0.6f)
         val inset = stroke * 1.6f

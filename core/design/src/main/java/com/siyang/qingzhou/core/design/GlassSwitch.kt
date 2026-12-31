@@ -94,6 +94,17 @@ class GlassSwitch @JvmOverloads constructor(
         }
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // A bare View returns 0 intrinsic size for wrap_content; some layouts then let it
+        // absorb the full AT_MOST width and collapse the label beside it to zero width.
+        val desiredW = GlassTokens.dp(context, 52f).toInt() + paddingLeft + paddingRight
+        val desiredH = GlassTokens.dp(context, 32f).toInt() + paddingTop + paddingBottom
+        setMeasuredDimension(
+            View.resolveSize(desiredW, widthMeasureSpec),
+            View.resolveSize(desiredH, heightMeasureSpec)
+        )
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!isEnabled) return false
         when (event.actionMasked) {

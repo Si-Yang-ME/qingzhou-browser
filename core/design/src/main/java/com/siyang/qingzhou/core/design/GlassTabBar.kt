@@ -81,6 +81,16 @@ class GlassTabBar @JvmOverloads constructor(
         }
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val desiredW = (max(120f, tabs.size * 72f) * context.resources.displayMetrics.density).toInt() +
+            paddingLeft + paddingRight
+        val desiredH = GlassTokens.dp(context, 40f).toInt() + paddingTop + paddingBottom
+        setMeasuredDimension(
+            View.resolveSize(desiredW, widthMeasureSpec),
+            View.resolveSize(desiredH, heightMeasureSpec)
+        )
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_UP && tabs.isNotEmpty()) {
             val segment = max(0, min(tabs.size - 1, (event.x / (width / tabs.size.toFloat())).toInt()))
