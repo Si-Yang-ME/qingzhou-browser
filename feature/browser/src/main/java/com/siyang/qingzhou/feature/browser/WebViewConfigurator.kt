@@ -61,8 +61,9 @@ object WebViewConfigurator {
     @JvmStatic
     fun applyPreferences(web: WebView, prefs: Prefs, incognito: Boolean, baseUserAgent: String?) {
         val settings = web.settings
+        val fallback = baseUserAgent?.takeUnless { it == UrlUtils.DESKTOP_USER_AGENT }
         settings.userAgentString = if (prefs.desktopMode()) UrlUtils.DESKTOP_USER_AGENT
-        else baseUserAgent ?: settings.userAgentString
+        else fallback ?: settings.userAgentString
         settings.blockNetworkImage = prefs.blockImages()
         settings.setSupportZoom(prefs.zoomEnabled())
         settings.builtInZoomControls = prefs.zoomEnabled()

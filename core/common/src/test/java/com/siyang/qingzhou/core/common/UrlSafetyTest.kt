@@ -51,4 +51,22 @@ class UrlSafetyTest {
         assertFalse(UrlSafety.isLocalHost("172.32.0.1"))
         assertFalse(UrlSafety.isLocalHost("example.com"))
     }
+
+    @Test
+    fun queryAndFragmentCannotBypassTrackerBlocking() {
+        assertTrue(UrlSafety.isBlockedTracker("https://doubleclick.net?x=1"))
+        assertTrue(UrlSafety.isBlockedTracker("https://google-analytics.com#collect"))
+        assertEquals("doubleclick.net", UrlSafety.hostOf("https://doubleclick.net?x=1"))
+    }
+
+    @Test
+    fun lookalikeDomainsAreNotTreatedAsLocalHost() {
+        assertFalse(UrlSafety.isLocalHost("127.evil.com"))
+        assertFalse(UrlSafety.isLocalHost("10.example.org"))
+        assertFalse(UrlSafety.isLocalHost("192.168.evil.com"))
+        assertEquals(
+            "https://127.evil.com/path",
+            UrlSafety.upgradeToHttps("http://127.evil.com/path")
+        )
+    }
 }

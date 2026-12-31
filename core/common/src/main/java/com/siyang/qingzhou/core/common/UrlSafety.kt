@@ -61,13 +61,19 @@ object UrlSafety {
     fun hostOf(url: String?): String? {
         if (url == null) return null
         return try {
-            var value = url
+            var value: String = url
             val schemeEnd = value.indexOf("://")
             if (schemeEnd > 0) value = value.substring(schemeEnd + 3)
-            val slash = value.indexOf('/')
-            if (slash >= 0) value = value.substring(0, slash)
+            for (c in charArrayOf('/', '?', '#')) {
+                val index = value.indexOf(c)
+                if (index >= 0) value = value.substring(0, index)
+            }
             val at = value.lastIndexOf('@')
             if (at >= 0) value = value.substring(at + 1)
+            if (value.startsWith("[")) {
+                val bracket = value.indexOf(']')
+                if (bracket >= 0) return value.substring(0, bracket + 1).lowercase(Locale.ROOT)
+            }
             val colon = value.indexOf(':')
             if (colon >= 0) value = value.substring(0, colon)
             if (value.isEmpty()) null else value.lowercase(Locale.ROOT)
@@ -82,17 +88,22 @@ object UrlSafety {
         if (host == null) return false
         val value = host.lowercase(Locale.ROOT)
         if (value == "localhost" || value == "::1" || value.endsWith(".local")) return true
-        if (value.startsWith("127.") || value.startsWith("10.") || value.startsWith("192.168.") ||
-            value.startsWith("169.254.")
-        ) return true
-        if (value.startsWith("172.")) {
-            val parts = value.split(".")
-            if (parts.size >= 2) {
-                val second = parts[1].toIntOrNull() ?: return false
-                return second in 16..31
-            }
+        val parts = value.split(Regex("\\."), limit = 0)
+        if (parts.size != 4 || parts.any { it.isEmpty() || it.length > 3 ||
+                it.any { c -> c !in '0'..'9' } }
+        ) return false
+        val a = parts[0].toIntOrNull() ?: return false
+        val b = parts[1].toIntOrNull() ?: return false
+        val c = parts[2].toIntOrNull() ?: return false
+        val d = parts[3].toIntOrNull() ?: return false
+        if (a > 255 || b > 255 || c > 255 || d > 255) return false
+        return when (a) {
+            127, 10 -> true
+            172 -> b in 16..31
+            192 -> b == 168
+            169 -> b == 254
+            else -> false
         }
-        return false
     }
 
     /**

@@ -6,8 +6,16 @@ data class UpdateInfo(
     val title: String = "",
     val notes: String = "",
     val apkUrl: String = "",
-    val publishedAt: String = ""
+    val publishedAt: String = "",
+    val sha256: String = "",
+    val sha256Url: String = ""
 ) {
-    /** Short version label such as "1.1" or "1.1.2". */
+    /** Short version label such as "1.1" or "1.3.2". */
     fun displayVersion(): String = UpdateChecker.displayVersion(version)
+
+    /** Stable private cache file name for this release. */
+    fun cacheFileName(): String = "qingzhou-browser-$version.apk"
+
+    /** Partial download file name used for resume and crash recovery. */
+    fun partialFileName(): String = "${cacheFileName()}.part"
 }

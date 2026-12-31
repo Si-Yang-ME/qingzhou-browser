@@ -14,17 +14,38 @@ import java.util.Locale
  * Checks GitHub Releases for a newer stable APK.
  * Version tags follow Linux kernel style: v<major>.<minor>[.<patch>], optionally -rcN.
  * Pre-releases and drafts are never offered as updates.
+ *
+ * 1.3.2: multiple independent read paths (latest API, release list API, public Atom feed)
+ * with bounded retries so API rate limits or transient failures do not block updates.
  */
 object UpdateChecker {
 
     const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/Si-Yang-ME/qingzhou-browser/releases/latest"
+    const val RELEASE_LIST_URL =
+        "https://api.github.com/repos/Si-Yang-ME/qingzhou-browser/releases?per_page=10"
+    const val ATOM_FEED_URL =
+        "https://github.com/Si-Yang-ME/qingzhou-browser/releases.atom"
     const val EXPECTED_ASSET_PREFIX =
         "https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/"
+    private const val TAG_RELEASE_URL =
+        "https://api.github.com/repos/Si-Yang-ME/qingzhou-browser/releases/tags/"
 
     private const val CONNECT_TIMEOUT_MS = 8000
-    private const val READ_TIMEOUT_MS = 10000
-    private const val MAX_RESPONSE_BYTES = 512 * 1024
+    private const val READ_TIMEOUT_MS = 12000
+    private const val MAX_RESPONSE_BYTES = 1024 * 1024
+    private const val MAX_ATTEMPTS = 2
+
+    private val TRUSTED_ASSET = Regex(
+        "^https://github\\.com/Si-Yang-ME/qingzhou-browser/releases/download/" +
+            "[^/?#]+/qingzhou-browser-v\\d+\\.\\d+(?:\\.\\d+)?(?:-rc\\d+)?\\.apk$",
+        RegexOption.IGNORE_CASE
+    )
+    private val TRUSTED_SHA256_ASSET = Regex(
+        "^https://github\\.com/Si-Yang-ME/qingzhou-browser/releases/download/" +
+            "[^/?#]+/qingzhou-browser-v\\d+\\.\\d+(?:\\.\\d+)?(?:-rc\\d+)?\\.apk\\.sha256$",
+        RegexOption.IGNORE_CASE
+    )
 
     fun interface Callback {
         /** Called on the main thread; info is null if no update or on network error. */
@@ -33,25 +54,82 @@ object UpdateChecker {
 
     /** Blocking network call; returns null when offline, rate-limited or no stable APK exists. */
     @JvmStatic
-    fun fetchLatestRelease(endpoint: String?): UpdateInfo? = fetch(endpoint).info
+    fun fetchLatestRelease(endpoint: String?): UpdateInfo? =
+        fetch(endpoint ?: LATEST_RELEASE_URL).info
 
-    private data class FetchResult(val info: UpdateInfo?, val ok: Boolean)
+    /** Blocking check across all endpoints, returning the first usable stable update offer. */
+    @JvmStatic
+    fun fetchLatestReleaseWithFallback(): UpdateInfo? = checkWithFallback().info
 
-    private fun fetch(endpoint: String?): FetchResult {
+    internal data class FetchOutcome(val info: UpdateInfo?, val networkError: Boolean)
+
+    /** Checks every endpoint and reports whether the failure was transport/HTTP related. */
+    internal fun checkWithFallback(): FetchOutcome {
+        var transportFailures = 0
+        var endpoints = 0
+
+        val direct = fetch(LATEST_RELEASE_URL)
+        endpoints++
+        if (direct.info != null) return FetchOutcome(direct.info, false)
+        if (direct.networkError) transportFailures++
+
+        val listed = fetch(RELEASE_LIST_URL) { json ->
+            val releases = JSONObject(json).optJSONArray("releases")
+            if (releases == null) {
+                if (JSONObject(json).has("tag_name")) parseReleaseJson(json) else null
+            } else parseReleaseArray(releases)
+        }
+        endpoints++
+        if (listed.info != null) return FetchOutcome(listed.info, false)
+        if (listed.networkError) transportFailures++
+
+        // The public Atom feed is served from github.com and is not subject to the API rate limit.
+        val feed = readUrl(ATOM_FEED_URL)
+        endpoints++
+        if (feed == null) transportFailures++ else {
+            for (tag in parseAtomFeed(feed)) {
+                val byTag = fetch(TAG_RELEASE_URL + tag)
+                if (byTag.info?.version == tag) return byTag
+                if (byTag.networkError) transportFailures++
+            }
+        }
+        return FetchOutcome(null, transportFailures >= endpoints)
+    }
+
+    private fun fetch(
+        endpoint: String,
+        parser: (String) -> UpdateInfo? = { parseReleaseJson(it) }
+    ): FetchOutcome {
+        for (attempt in 0 until MAX_ATTEMPTS) {
+            val body = readUrl(endpoint)
+            if (body == null) {
+                if (attempt + 1 < MAX_ATTEMPTS) Thread.sleep(UpdatePolicy.retryDelayMs(attempt))
+                continue
+            }
+            return try {
+                FetchOutcome(parser(body), false)
+            } catch (_: Exception) {
+                FetchOutcome(null, false)
+            }
+        }
+        return FetchOutcome(null, true)
+    }
+
+    internal fun readUrl(endpoint: String): String? {
         var connection: HttpURLConnection? = null
         return try {
-            val url = URL(endpoint ?: LATEST_RELEASE_URL)
+            val url = URL(endpoint)
             connection = url.openConnection() as HttpURLConnection
             connection.requestMethod = "GET"
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.readTimeout = READ_TIMEOUT_MS
             connection.instanceFollowRedirects = true
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            connection.setRequestProperty("Accept", "application/vnd.github+json, application/atom+xml")
             connection.setRequestProperty("User-Agent", "QingzhouBrowser/" + BuildConfig.VERSION_NAME)
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) return FetchResult(null, false)
-            FetchResult(parseReleaseJson(readBody(connection.inputStream)), true)
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
+            readBody(connection.inputStream)
         } catch (_: Exception) {
-            FetchResult(null, false)
+            null
         } finally {
             connection?.disconnect()
         }
@@ -79,45 +157,104 @@ object UpdateChecker {
             val release = JSONObject(json)
             if (release.optBoolean("draft", false) || release.optBoolean("prerelease", false)) return null
             val tag = release.optString("tag_name", "")
-            if (!isVersionTag(tag)) return null
-            val apkUrl = findApkUrl(release.optJSONArray("assets")) ?: return null
+            if (!isStableVersionTag(tag)) return null
+            val assets = release.optJSONArray("assets") ?: return null
+            val apkUrl = findTrustedAsset(assets, sha256 = false) ?: return null
+            val assetTag = apkUrl.substringAfter("/releases/download/").substringBefore('/')
+            if (assetTag != tag) return null
+            val sha256Url = findTrustedAsset(assets, sha256 = true).orEmpty()
+            val releaseHash = UpdatePolicy.parseSha256FromNotes(release.optString("body", ""))
             UpdateInfo(
                 version = tag,
                 title = release.optString("name", ""),
                 notes = release.optString("body", ""),
                 apkUrl = apkUrl,
-                publishedAt = release.optString("published_at", "")
+                publishedAt = release.optString("published_at", ""),
+                sha256 = releaseHash,
+                sha256Url = sha256Url
             )
         } catch (_: Exception) {
             null
         }
     }
 
-    private fun findApkUrl(assets: JSONArray?): String? {
+    /** Picks the first suitable stable release from a releases array. */
+    @JvmStatic
+    fun parseReleaseArray(json: String?): UpdateInfo? {
+        if (json.isNullOrBlank()) return null
+        return try {
+            parseReleaseArray(JSONArray(json))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    internal fun parseReleaseArray(assets: JSONArray?): UpdateInfo? {
         if (assets == null) return null
-        var fallback: String? = null
+        for (i in 0 until assets.length()) {
+            val item = assets.optJSONObject(i) ?: continue
+            val offer = parseReleaseJson(item.toString()) ?: continue
+            if (isStableVersionTag(offer.version)) return offer
+        }
+        return null
+    }
+
+    private fun findTrustedAsset(assets: JSONArray?, sha256: Boolean): String? {
+        if (assets == null) return null
         for (i in 0 until assets.length()) {
             val asset = assets.optJSONObject(i) ?: continue
             val name = asset.optString("name", "")
             val url = asset.optString("browser_download_url", "")
-            if (!name.lowercase(Locale.ROOT).endsWith(".apk") ||
-                !url.lowercase(Locale.ROOT).startsWith("https://")
-            ) continue
-            val mime = asset.optString("content_type", "")
-            if (mime.equals("application/vnd.android.package-archive", ignoreCase = true)) return url
-            if (fallback == null) fallback = url
+            val matches = if (sha256) UpdatePolicy.isReleaseSha256Name(name)
+            else UpdatePolicy.isReleaseApkName(name)
+            if (!matches) continue
+            if (sha256 && isTrustedSha256Url(url)) return url
+            if (!sha256 && isTrustedAssetUrl(url)) return url
         }
-        return fallback
+        return null
     }
 
-    /** True only for HTTPS APK asset URLs belonging to this project's GitHub Releases. */
+    /** True only for HTTPS APK asset URLs of this project's GitHub Releases. */
     @JvmStatic
     fun isTrustedAssetUrl(url: String?): Boolean =
-        url != null && url.lowercase(Locale.ROOT).startsWith(EXPECTED_ASSET_PREFIX.lowercase(Locale.ROOT))
+        url != null && TRUSTED_ASSET.matches(url)
 
-    /** Checks whether a tag is a clean Linux-style version tag (ignoring any -rc suffix). */
+    /** True only for HTTPS SHA-256 manifest asset URLs of this project's GitHub Releases. */
+    @JvmStatic
+    fun isTrustedSha256Url(url: String?): Boolean =
+        url != null && TRUSTED_SHA256_ASSET.matches(url)
+
+    /** Extracts stable version tags from a GitHub Releases Atom feed. */
+    @JvmStatic
+    fun parseAtomFeed(xml: String?): List<String> {
+        if (xml.isNullOrBlank()) return emptyList()
+        val tags = mutableListOf<String>()
+        var cursor = 0
+        while (true) {
+            val entryStart = xml.indexOf("<entry>", cursor, ignoreCase = true)
+            if (entryStart < 0) break
+            val entryEnd = xml.indexOf("</entry>", entryStart, ignoreCase = true)
+            if (entryEnd < 0) break
+            val entry = xml.substring(entryStart, entryEnd)
+            val titleStart = entry.indexOf("<title>", ignoreCase = true)
+            if (titleStart >= 0) {
+                val titleEnd = entry.indexOf("</title>", titleStart + 7, ignoreCase = true)
+                if (titleEnd > titleStart) {
+                    val tag = entry.substring(titleStart + 7, titleEnd).trim()
+                    if (isStableVersionTag(tag) && tag !in tags) tags.add(tag)
+                }
+            }
+            cursor = entryEnd + 8
+        }
+        return tags
+    }
+
+    /** True only for a clean Linux-style stable version tag (ignoring any -rc suffix). */
     @JvmStatic
     fun isVersionTag(tag: String?): Boolean = parseVersion(tag) != null
+
+    private fun isStableVersionTag(tag: String?): Boolean =
+        tag != null && !tag.contains("-") && isVersionTag(tag)
 
     /** True only when candidate is a strictly newer stable version than current. */
     @JvmStatic
@@ -131,7 +268,7 @@ object UpdateChecker {
         return current != null && current.contains("-")
     }
 
-    /** Extracts major.minor[.patch] from a tag such as v1.1 or v1.1.2. */
+    /** Extracts major.minor[.patch] from a tag such as v1.1 or v1.3.2. */
     @JvmStatic
     fun displayVersion(tag: String?): String {
         val parts = parseVersion(tag) ?: return tag.orEmpty()
@@ -166,12 +303,10 @@ object UpdateChecker {
     ) {
         val main = Handler(Looper.getMainLooper())
         Thread({
-            val fetched = fetch(LATEST_RELEASE_URL)
-            var info = fetched.info
-            if (info != null && !isNewerVersion(currentVersion, info.version)) info = null
-            val result = info
-            val failed = !fetched.ok
-            main.post { callback?.onResult(result, failed) }
+            val outcome = checkWithFallback()
+            val result = if (outcome.info != null && isNewerVersion(currentVersion, outcome.info.version))
+                outcome.info else null
+            main.post { callback?.onResult(result, outcome.networkError) }
         }, "qingzhou-update-check").start()
     }
 }

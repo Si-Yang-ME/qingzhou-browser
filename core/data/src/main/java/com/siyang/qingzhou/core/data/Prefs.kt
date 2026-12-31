@@ -51,9 +51,24 @@ class Prefs(context: Context) {
     fun setAutoCheckUpdates(value: Boolean) =
         prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATES, value).apply()
 
-    /** DownloadManager id of the in-progress update APK, or -1. */
+    /** DownloadManager id of a legacy in-progress update, or -1. Kept for clean migration. */
     fun updateDownloadId(): Long = prefs.getLong(KEY_UPDATE_DOWNLOAD_ID, -1L)
     fun setUpdateDownloadId(id: Long) = prefs.edit().putLong(KEY_UPDATE_DOWNLOAD_ID, id).apply()
+
+    /** 1.3.2: persistent self-contained update state machine. */
+    fun updateState(): String = prefs.getString(KEY_UPDATE_STATE, "").orEmpty()
+    fun setUpdateState(state: String) = prefs.edit().putString(KEY_UPDATE_STATE, state).apply()
+
+    fun updateVersion(): String = prefs.getString(KEY_UPDATE_VERSION, "").orEmpty()
+    fun setUpdateVersion(version: String) = prefs.edit().putString(KEY_UPDATE_VERSION, version).apply()
+
+    fun updateExpectedSha256(): String = prefs.getString(KEY_UPDATE_SHA256, "").orEmpty()
+    fun setUpdateExpectedSha256(hash: String) =
+        prefs.edit().putString(KEY_UPDATE_SHA256, hash).apply()
+
+    fun updatePendingInstall(): Boolean = prefs.getBoolean(KEY_UPDATE_PENDING_INSTALL, false)
+    fun setUpdatePendingInstall(pending: Boolean) =
+        prefs.edit().putBoolean(KEY_UPDATE_PENDING_INSTALL, pending).apply()
 
     fun lastUpdateCheckAt(): Long = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
     fun setLastUpdateCheckAt(timestamp: Long) =
@@ -137,6 +152,10 @@ class Prefs(context: Context) {
         private const val KEY_DATA_RESET_PENDING = "data_reset_pending"
         private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"
         private const val KEY_UPDATE_DOWNLOAD_ID = "update_download_id"
+        private const val KEY_UPDATE_STATE = "update_state"
+        private const val KEY_UPDATE_VERSION = "update_version"
+        private const val KEY_UPDATE_SHA256 = "update_sha256"
+        private const val KEY_UPDATE_PENDING_INSTALL = "update_pending_install"
         private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_TEXT_ZOOM = "text_zoom_percent"

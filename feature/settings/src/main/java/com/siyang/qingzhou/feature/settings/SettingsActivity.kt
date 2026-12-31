@@ -1,7 +1,5 @@
 package com.siyang.qingzhou.feature.settings
 
-import android.app.DownloadManager
-import android.content.IntentFilter
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -12,7 +10,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -23,9 +20,8 @@ import com.siyang.qingzhou.core.data.Prefs
 import com.siyang.qingzhou.core.design.MotionUtils
 import com.siyang.qingzhou.core.design.UiUtils
 import com.siyang.qingzhou.core.update.UpdateChecker
-import com.siyang.qingzhou.core.update.UpdateDownloadReceiver
+import com.siyang.qingzhou.core.update.UpdateController
 import com.siyang.qingzhou.core.update.UpdateInfo
-import com.siyang.qingzhou.core.update.UpdateInstaller
 import java.io.IOException
 import java.util.Locale
 
@@ -36,9 +32,6 @@ class SettingsActivity : AppCompatActivity() {
     private var searchEngineValue: TextView? = null
     private var themeValue: TextView? = null
     private var textSizeValue: TextView? = null
-    private var receiverRegistered = false
-
-    private val updateReceiver = UpdateDownloadReceiver()
 
     private val exportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -48,6 +41,8 @@ class SettingsActivity : AppCompatActivity() {
             val count = LibraryBackupIO.exportToUri(this, BrowserDatabase.getInstance(this), uri)
             Toast.makeText(this, getString(R.string.toast_library_exported, count), Toast.LENGTH_SHORT).show()
         } catch (_: IOException) {
+            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
             Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
         }
     }
@@ -64,6 +59,8 @@ class SettingsActivity : AppCompatActivity() {
                 Toast.makeText(this, getString(R.string.toast_library_imported, count), Toast.LENGTH_SHORT).show()
             }
         } catch (_: IOException) {
+            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
             Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
         }
     }
@@ -131,22 +128,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!receiverRegistered) {
-            ContextCompat.registerReceiver(
-                this, updateReceiver,
-                IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-            receiverRegistered = true
-        }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        if (receiverRegistered) {
-            unregisterReceiver(updateReceiver)
-            receiverRegistered = false
-        }
+        UpdateController.resumePending(this, prefs)
     }
 
     private fun bindClick(id: Int, action: () -> Unit) {
@@ -245,7 +227,7 @@ class SettingsActivity : AppCompatActivity() {
             .setMessage(getString(R.string.update_found_message, info.displayVersion(), notes))
             .setNegativeButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.update_download_title) { _, _ ->
-                UpdateInstaller.downloadAndInstall(this, info, prefs)
+                UpdateController.requestUpdate(this, info, prefs)
             }
             .show()
     }

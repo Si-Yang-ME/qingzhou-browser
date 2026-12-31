@@ -198,6 +198,6 @@ object ReaderMode {
 
     private fun findIgnoreCase(haystack: String, needle: String, from: Int): Int {
         if (from < 0 || from > haystack.length - needle.length) return -1
-        return haystack.lowercase(Locale.ROOT).indexOf(needle.lowercase(Locale.ROOT), from)
+        return haystack.indexOf(needle, from, ignoreCase = true)
     }
 }

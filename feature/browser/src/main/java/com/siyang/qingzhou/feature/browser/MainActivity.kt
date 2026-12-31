@@ -8,7 +8,6 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
@@ -87,9 +86,8 @@ import com.siyang.qingzhou.core.data.Prefs
 import com.siyang.qingzhou.core.design.MotionUtils
 import com.siyang.qingzhou.core.design.UiUtils
 import com.siyang.qingzhou.core.update.UpdateChecker
-import com.siyang.qingzhou.core.update.UpdateDownloadReceiver
+import com.siyang.qingzhou.core.update.UpdateController
 import com.siyang.qingzhou.core.update.UpdateInfo
-import com.siyang.qingzhou.core.update.UpdateInstaller
 import com.siyang.qingzhou.core.navigation.NavContracts
 import com.siyang.qingzhou.core.navigation.Navigator
 import java.io.ByteArrayInputStream
@@ -116,14 +114,12 @@ class MainActivity : AppCompatActivity() {
     private var watchLayout = false
     private var findBarVisible = false
     private var appliedNightMode = false
-    private var updateReceiverRegistered = false
     private var incognito = false
     private var lastProgress = 100
     private var autoReaderAfterLoad: BrowserTab? = null
     private val httpsFailedHosts = HashSet<String>()
     private val httpsAttempts = HashSet<String>()
     private val privacyStats = PrivacyStats()
-    private val updateDownloadReceiver = UpdateDownloadReceiver()
     private val suggestionTargets = LinkedHashMap<String, String>()
 
     private var root: View? = null
@@ -217,6 +213,8 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.toast_library_exported, count), Toast.LENGTH_SHORT).show()
         } catch (_: IOException) {
             Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -234,6 +232,8 @@ class MainActivity : AppCompatActivity() {
             current?.let { tab -> if (tab.home) loadInto(tab, UrlUtils.HOME) }
             renderSidePanel()
         } catch (_: IOException) {
+            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
             Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
         }
     }
@@ -284,14 +284,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!updateReceiverRegistered) {
-            ContextCompat.registerReceiver(
-                this, updateDownloadReceiver,
-                IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-            updateReceiverRegistered = true
-        }
+        UpdateController.resumePending(this, prefs)
         val night = UiUtils.isNightMode(this)
         if (night != appliedNightMode) {
             appliedNightMode = night
@@ -307,10 +300,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        if (updateReceiverRegistered) {
-            unregisterReceiver(updateDownloadReceiver)
-            updateReceiverRegistered = false
-        }
         saveTabs()
         CookieManager.getInstance().flush()
     }
@@ -1337,12 +1326,14 @@ class MainActivity : AppCompatActivity() {
                 current?.let { tab ->
                     if (tab.reader) {
                         val origin = tab.readerOriginUrl
-                        val title = tab.displayTitle().removePrefix(getString(R.string.reader_title_prefix))
                         if (origin != null) {
                             autoReaderAfterLoad = tab
                             loadInto(tab, origin)
+                        } else {
+                            // The current document is already the reader view; reload the source URL.
+                            autoReaderAfterLoad = tab
+                            loadInto(tab, tab.url)
                         }
-                        if (origin == null) applyReaderMode(tab, tab.url, title)
                     }
                 }
                 dialog.dismiss()
@@ -1452,6 +1443,11 @@ class MainActivity : AppCompatActivity() {
                 cookies.flush()
                 WebStorage.getInstance().deleteAllData()
                 WebViewDatabase.getInstance(this).clearFormData()
+                for (tab in tabs) {
+                    tab.webView.clearCache(true)
+                    tab.webView.clearHistory()
+                    tab.webView.clearFormData()
+                }
                 Toast.makeText(this, R.string.toast_site_data_cleared, Toast.LENGTH_SHORT).show()
                 reloadCurrent()
             }
@@ -1589,7 +1585,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage(getString(R.string.update_found_message, info.displayVersion(), notes))
             .setNegativeButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.update_download_title) { _, _ ->
-                UpdateInstaller.downloadAndInstall(this, info, prefs)
+                UpdateController.requestUpdate(this, info, prefs)
             }
             .show()
     }
@@ -1865,6 +1861,7 @@ class MainActivity : AppCompatActivity() {
         progressBar?.let { bar ->
             if (progress >= 100) {
                 MotionUtils.animateProgress(bar, 100)
+                bar.visibility = View.INVISIBLE
             } else {
                 bar.visibility = View.VISIBLE
                 MotionUtils.animateProgress(bar, progress.coerceAtLeast(5))
@@ -1874,6 +1871,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun onReceivedErrorInternal(tab: BrowserTab, request: WebResourceRequest?, error: WebResourceError?) {
         if (tab.destroyed || request == null || !request.isForMainFrame || error == null) return
+        if (error.errorCode == ERROR_ABORTED) {
+            if (tab === current) progressBar?.visibility = View.INVISIBLE
+            return
+        }
         var failed = request.url?.toString()?.let { canonicalUrl(it) } ?: tab.url
         if (UrlUtils.isHomeUrl(failed)) failed = tab.url
         if (UrlUtils.isHttps(failed) && httpsAttempts.remove(failed)) {
@@ -2086,6 +2087,10 @@ class MainActivity : AppCompatActivity() {
                 filePathCallback = null
                 callback?.onReceiveValue(null)
                 false
+            } catch (_: SecurityException) {
+                filePathCallback = null
+                callback?.onReceiveValue(null)
+                false
             }
         }
 
@@ -2112,5 +2117,6 @@ class MainActivity : AppCompatActivity() {
         const val ACTION_OPEN_LIBRARY = "com.siyang.qingzhou.ACTION_OPEN_LIBRARY"
         const val ACTION_OPEN_SETTINGS = "com.siyang.qingzhou.ACTION_OPEN_SETTINGS"
         private const val MAX_TABS = TabStore.MAX_TABS
+        private const val ERROR_ABORTED = -1
     }
 }

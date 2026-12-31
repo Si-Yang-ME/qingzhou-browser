@@ -54,10 +54,11 @@ object UrlUtils {
     fun prettyUrl(url: String?): String {
         if (url == null || isHomeUrl(url)) return ""
         var value = url.trim()
-        if (value.startsWith("https://")) {
-            value = value.removePrefix("https://")
-        } else if (value.startsWith("http://")) {
-            value = value.removePrefix("http://")
+        val lower = value.lowercase(Locale.ROOT)
+        if (lower.startsWith("https://")) {
+            value = value.substring("https://".length)
+        } else if (lower.startsWith("http://")) {
+            value = value.substring("http://".length)
         }
         if (value.isEmpty()) return url.trim()
         if (value.startsWith("www.")) value = value.substring(4)

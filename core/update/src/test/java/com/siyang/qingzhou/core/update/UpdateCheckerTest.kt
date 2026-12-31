@@ -96,8 +96,42 @@ class UpdateCheckerTest {
         assertTrue(UpdateChecker.isTrustedAssetUrl(APK_URL))
     }
 
+    @Test
+    fun rejectsPathTraversalQueryAndForeignAssetNames() {
+        assertFalse(UpdateChecker.isTrustedAssetUrl("$APK_URL?token=abc"))
+        assertFalse(UpdateChecker.isTrustedAssetUrl(
+            "https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/v1.1/../../evil.apk"))
+        assertFalse(UpdateChecker.isTrustedAssetUrl(
+            "https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/v1.1/evil.apk"))
+        assertTrue(UpdateChecker.isTrustedSha256Url("$APK_URL.sha256"))
+        assertFalse(UpdateChecker.isTrustedSha256Url(APK_URL))
+    }
+
+    @Test
+    fun extractsStableTagsFromAtomFeed() {
+        val feed = "<feed><entry><title>v1.3.2</title></entry>" +
+            "<entry><title>v1.4-rc1</title></entry>" +
+            "<entry><title>v1.3.0</title></entry></feed>"
+        assertEquals(listOf("v1.3.2", "v1.3.0"), UpdateChecker.parseAtomFeed(feed))
+        assertEquals(emptyList<String>(), UpdateChecker.parseAtomFeed(null))
+    }
+
+    @Test
+    fun picksNewestStableFromReleaseArray() {
+        val json = "[" +
+            "{\"tag_name\":\"v1.4-rc1\",\"assets\":[]}," +
+            "{\"tag_name\":\"v1.3.2\",\"draft\":false,\"prerelease\":false,\"assets\":[" +
+            "{\"name\":\"qingzhou-browser-v1.3.2.apk\",\"browser_download_url\":\"$APK_132_URL\"}" +
+            "]}]"
+        val info = UpdateChecker.parseReleaseArray(json)
+        assertNotNull(info)
+        assertEquals("v1.3.2", info!!.version)
+    }
+
     companion object {
         private const val APK_URL =
             "https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/v1.1/qingzhou-browser-v1.1.apk"
+        private const val APK_132_URL =
+            "https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/v1.3.2/qingzhou-browser-v1.3.2.apk"
     }
 }
