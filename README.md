@@ -1,6 +1,8 @@
 # 轻舟浏览器 · QingzhouBrowser
 
-一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Java + XML View + AndroidX/Material 3 + 系统 WebView**，采用 iOS Safari 风格视觉设计（胶囊地址栏、大标题、圆角分组卡片、细分隔线、iOS 系统色），一套代码覆盖手机、折叠屏、平板与手表。
+一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + XML View + AndroidX/Material 3 + 系统 WebView**，采用 iOS Safari 风格视觉设计（胶囊地址栏、大标题、圆角分组卡片、细分隔线、iOS 系统色），一套代码覆盖手机、折叠屏、平板与手表。
+
+当前版本：**1.3.2**（`versionCode=6`），代码按 `core` 与 `feature` 分层拆分为 9 个 Gradle 模块。
 
 ![轻舟浏览器多端界面预览](docs/ui-preview.png)
 
@@ -10,98 +12,107 @@
 
 ## 为什么是“轻舟”
 
-- **原生到底**：没有 Kotlin、没有 Compose、没有跨端框架，也不是套壳 WebView 页面，整个外壳都是标准 Android View 体系。
-- **核心功能齐全**：多标签、地址栏智能解析与联想、本地起始页、书签、历史、下载管理、页内查找、网页分享、桌面模式、无图模式、深色与动态取色，外加无痕浏览、阅读器模式、稍后阅读、追踪拦截、打印/PDF、字体缩放等实用能力。
-- **自己会适应**：默认、`sw600dp`、`sw900dp` 三档响应式布局，加上手表专用界面，按窗口宽度自动切换，而不是按设备型号写死。
-- **克制的隐私观**：不使用第三方统计 SDK，不申请定位/相机/麦克风，不允许网页访问本地文件，不绕过 SSL 错误。
+- **原生且模块化**：全部使用 Kotlin 与标准 Android View 体系，不依赖 Compose 或跨端框架；核心纯逻辑、数据、更新、设计系统、导航契约与功能界面分别落在独立模块，边界清晰、可单独测试。
+- **功能齐全**：多标签、地址栏智能解析与联想、本地起始页、书签、历史、下载管理、页内查找、网页分享、桌面模式、无图模式、深色与动态取色、无痕浏览、阅读器模式、稍后阅读、追踪拦截、打印/PDF、字体缩放、键盘快捷键与资料库 JSON 备份。
+- **自己会适应**：`layout/`、`layout-sw600dp/`、`layout-sw900dp/` 三档响应式布局，加上手表专用界面，按窗口宽度与设备形态自动切换，而不是按机型写死。
+- **流畅而克制**：统一动画层提供面板滑入、标签交叉淡入、列表交错入场与轻按反馈，尊重用户动画开关与系统动画缩放；不使用第三方统计 SDK，不申请定位/相机/麦克风，不允许网页访问本地文件，不绕过 SSL 错误。
+- **更新链路可靠**：多通道检查 GitHub Releases，应用内下载并实时展示进度，校验 SHA-256、ZIP 完整性、包名与同签名证书；同一版本安装包校验通过后再次点击直接安装，不重复下载。
 
 ---
 
 ## 功能特性
 
 ### 浏览内核
+
 | 模块 | 说明 |
 | --- | --- |
-| 渲染内核 | 系统 `android.webkit.WebView`，随系统 WebView 更新 |
-| 多标签 | 最多 12 个标签；支持标签弹层切换、关闭、新建；标签列表与当前索引持久化，退出重进可恢复 |
-| 地址栏 | 纯 URL / 裸域名 / `localhost` / IP 自动补全协议；其余输入转为搜索；输入时实时联想书签、历史与搜索建议；点击左侧锁/搜索图标查看站点安全信息 |
-| 导航 | 后退、前进、主页、刷新、下拉刷新；长按前进/后退弹出当前标签的导航历史；带加载进度条与 favicon |
-| 起始页 | 内置 `about:home` 本地页面：无 JavaScript、带 CSP、搜索框 + 快捷入口 + 最近书签，浅色/深色自适应 |
-| 页内查找 | 调用 `WebView.findAllAsync`，上一个/下一个、匹配计数、关键词高亮 |
+| 渲染内核 | 系统 `android.webkit.WebView`，随系统 WebView 更新；`WebViewConfigurator` 集中配置安全与偏好 |
+| 多标签 | 最多 12 个标签；底部弹层支持切换、关闭、新建、搜索标签、「关闭其他」与「全部关闭」；标签列表与当前索引持久化 |
+| 地址栏 | 纯 URL / 裸域名 / `localhost` / IP 自动补全协议；其余输入转为搜索；实时联想书签、历史与搜索建议；点击左侧图标查看站点安全信息；支持粘贴并打开 |
+| 导航 | 后退、前进、主页、刷新、下拉刷新；长按前进/后退弹出当前标签导航历史；带加载进度条与 favicon；桌面/平板支持键盘快捷键 |
+| 起始页 | 内置 `about:home` 本地页面：无 JavaScript、带 CSP、搜索框、快捷入口、隐私报告卡片、稍后阅读卡片与最近书签，浅色/深色自适应 |
+| 页内查找 | `WebView.findAllAsync`，上一个/下一个、匹配计数与关键词高亮；顶部查找栏从上方平滑滑入 |
 | 分享与外链 | 系统分享面板分享当前链接；用外部浏览器打开当前页面（可配置） |
-| 下载 | 基于 `DownloadManager`，通知栏进度、完成后点击打开；透传 UA 与 Cookie；兼容 Scoped Storage |
-| 自动更新 | 每次启动从 GitHub Releases 检查稳定版；菜单与设置页支持手动检查；发现新版本弹窗提示，下载 APK 后校验签名证书与当前应用一致，再经 FileProvider 拉起系统安装器；可在设置中关闭自动检查 |
-| 上传 | `WebChromeClient.onShowFileChooser` + `ActivityResultLauncher` 接入系统文件选择器 |
-| 弹窗 | 支持 `target="_blank"` 与 `window.open`，且仅响应用户手势（避免恶意自动弹窗） |
+| 网页下载 | 基于系统 `DownloadManager`，通知栏进度、完成后打开；透传 UA 与 Cookie；资料页展示进度、大小、时间，支持复制链接与重新下载 |
+| 阅读器 | 提取正文并剥离脚本、样式、表单与外链，重新转义输出为无脚本 CSP 阅读视图；支持独立于全局缩放的阅读器字号 |
+| 打印 | 调用系统 `PrintManager` 与 `WebView.createPrintDocumentAdapter` 打印或存为 PDF |
+| 上传与弹窗 | `WebChromeClient.onShowFileChooser` + `ActivityResultLauncher`；支持用户手势触发的 `target="_blank"` 与 `window.open` |
 
 ### 内容与数据
+
 | 模块 | 说明 |
 | --- | --- |
-| 书签 | SQLite 持久化、标题与 URL 去重、可重命名/修改 URL、可一键收藏/取消 |
-| 历史 | SQLite UPSERT 记录访问次数，自动保留最近 1000 条，支持逐条删除、搜索与清空 |
-| 稍后阅读 | SQLite `reading_list` 表，保存待读网页，支持删除与搜索 |
-| 下载记录 | 记录最近 100 个下载任务 ID，在“下载”页展示进度、大小与时间 |
-| 设置 | 搜索引擎（必应 / 百度 / Google / DuckDuckGo）、外观主题（跟随系统 / 浅色 / 深色）、保存历史、阻止第三方 Cookie、桌面模式、页面缩放、无图模式、安全浏览、启动自动检查更新 |
-| 数据清理 | 一键清除 Cookie、WebStorage、表单数据、HTTP 认证信息、历史与标签缓存 |
+| 书签 | SQLite 持久化、标题与 URL 去重、可重命名/修改 URL、一键收藏/取消 |
+| 历史 | SQLite UPSERT 记录访问次数，保留最近 1000 条，支持逐条删除、搜索与清空 |
+| 稍后阅读 | SQLite `reading_list` 表，菜单一键加入，资料页第四 Tab「稍后阅读」管理 |
+| 下载记录 | 记录最近 100 个下载任务 ID，在「下载」页展示状态、进度、大小与时间 |
+| 数据备份 | 将书签、历史与阅读列表导出为本地 JSON，并可从轻舟导出的 JSON 恢复；解析时校验格式、URL 协议与条目数量 |
+| 设置 | 搜索引擎（必应 / 百度 / Google / DuckDuckGo）、外观主题（跟随系统 / 浅色 / 深色）、保存历史、阻止第三方 Cookie、桌面模式、页面缩放、无图模式、安全浏览、界面动画开关、启动自动检查更新 |
+| 数据清理 | 一键清除 Cookie、WebStorage、表单数据、HTTP 认证、缓存、历史与标签缓存；菜单可清除当前站点数据 |
+| 隐私统计 | 本地统计最常拦截的追踪域名与拦截次数，仅保存域名与计数，不上传 |
 
-### 自动更新（v1.1.0 起）
+### 自动更新（1.3.2 强化）
 
-- 每次启动异步查询 `https://api.github.com/repos/Si-Yang-ME/qingzhou-browser/releases/latest`，只接受稳定版（跳过草稿与预发布）；网络异常时静默跳过，不打扰浏览。
-- 标签遵循 Linux 内核风格 `v<主版本>.<次版本>[.<补丁>]`：初始版本省略补丁位 `0`（如 `v1.0`、`v1.1`），补丁版本写 `v1.1.1`，候选版本写 `v1.2-rc1` 且不会触发更新提示。
-- 发现更新时弹窗展示版本号与更新日志，点击下载后由 `DownloadManager` 下载到应用外部私有目录；仅接受本项目 GitHub Releases 的 HTTPS APK 链接，并在安装前通过 `PackageManager.getPackageArchiveInfo` 验证 v2/v3 签名证书与当前应用一致，不匹配则删除安装包并提示，经 `FileProvider` 拉起系统安装器。
-- 主菜单与设置页均提供“检查更新”，可在设置中关闭“启动时自动检查更新”。
+- **多通道容错检查**：依次尝试 GitHub Releases `latest` API → Releases 列表 API → 公开 `releases.atom` 订阅源 + tag 详情；当 API 被限流或不可达时，Atom 通道可直接由稳定标签构造本项目公开资产地址并用 `HEAD` 确认存在，避免单一通道故障阻断更新。
+- **Linux 内核风格版本号**：`v<主版本>.<次版本>[.<补丁>]`，补丁位为 0 时省略（如 `v1.0`、`v1.1`、`v1.3.2`）；候选版本 `v1.2-rc1` 等永不会触发更新提示；草稿与预发布同样跳过。
+- **应用内下载窗口**：更新包不再依赖系统 `DownloadManager`，由 `UpdateDownloader` 直接通过 HTTPS 下载并弹出实时进度窗口，支持断点续传、取消、网络波动自动重试与失败一键重试。网页下载仍使用系统 `DownloadManager`。
+- **三重完整性校验**：Release `.sha256` 附件或说明中的 SHA-256 比对 + APK 全条目 ZIP CRC 校验 + 包名与同签名证书校验。损坏或不匹配的文件自动删除并可重试；哈希来源冲突时保守降级为 ZIP CRC + 签名校验，不阻断正版更新。
+- **幂等更新状态机**：同一版本已校验通过的缓存 APK 再次点击**直接安装**，绝不重复下载；下载中重复点击复用同一个进度窗口；状态持久化，进程重启后可恢复待安装状态，被强杀的半成品状态会被安全清理。
+- **安装权限引导**：缺少“安装未知应用”权限时打开系统设置，返回后自动继续安装；经 `FileProvider` 拉起系统安装器。
+- **严格信任边界**：APK 与 `.sha256` 仅接受 `https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/<tag>/qingzhou-browser-<tag>.apk` 形式的本项目 Release 资产，拒绝查询参数、路径穿越、外部域名与明文 HTTP。
 
-### 1.2.0 新增功能（iOS 风格改版）
+### 1.3.0 Kotlin 多模块与体验增强
+
+| 功能 | 说明 |
+| --- | --- |
+| Kotlin 重写 | 44 个 Kotlin 源文件、0 个 Java 源文件；保留原有包名、偏好键、SQLite 表结构与标签 JSON 格式，可从 1.2.1 平滑升级 |
+| 分层解耦 | `core:navigation` 定义 `FeatureIntentProvider` / `Navigator`，功能模块只依赖契约，不横向依赖 |
+| 统一动画层 | `MotionUtils` 提供横向/纵向面板滑入、交叉淡入、列表交错入场、弹簧按反馈与进度条动画；支持动画开关与系统动画缩放 |
+| 键盘快捷键 | 桌面/平板支持新建标签、关闭标签、聚焦地址栏、页内查找、刷新、后退/前进与关闭查找栏 |
+| 标签搜索 | 标签弹层输入关键词实时过滤标签 |
+| 阅读器字号 | 阅读器独立字号 0.75–1.5 倍，不影响全局网页缩放 |
+| 资料库备份 | 书签、历史与阅读列表 JSON 导出/导入 |
+| 站点数据清理 | 按当前站点清除 Cookie 与 WebStorage 后重载 |
+| 下载增强 | 下载项复制链接与重新下载 |
+
+### 1.2.0 iOS 风格视觉与隐私能力
 
 | 功能 | 说明 |
 | --- | --- |
 | iOS 视觉系统 | Apple 系统色（`#007AFF` / `#0A84FF`）、胶囊地址栏、大标题、圆角分组卡片、细分隔线、半透明工具栏；深浅色自适应 |
-| Safari 风格起始页 | 大标题 + 搜索胶囊 + 4 列收藏夹 + 隐私报告卡片 + 稍后阅读卡片 + 最近书签 |
 | 无痕浏览 | 独立标签集，不写历史、不保存 Cookie/表单数据，退出时自动清理并恢复常规标签；无痕期间禁止收藏与保存阅读列表 |
-| 阅读器模式 | 提取页面正文，剥离脚本、样式与所有标记，重新转义输出为无脚本 CSP 阅读视图（不依赖外部服务） |
-| 稍后阅读 | SQLite `reading_list` 表，菜单一键加入，在资料页第四 Tab「稍后阅读」中管理 |
-| 追踪拦截与隐私报告 | `shouldInterceptRequest` 拦截 30+ 常见广告/统计域名，统计拦截次数与 HTTPS 升级次数；起始页与设置页可查看 |
-| HTTPS 优先 | 主框架明文 HTTP 导航自动尝试升级 HTTPS，失败时自动回退并记录该主机，避免循环 |
-| 地址栏联想 | 输入时实时提示书签、历史与搜索建议；点击左侧图标查看站点安全信息 |
+| 追踪拦截与隐私报告 | `shouldInterceptRequest` 拦截常见广告/统计域名，统计拦截次数与 HTTPS 升级次数；起始页与设置页可查看 |
+| HTTPS 优先 | 主框架明文 HTTP 导航自动尝试升级 HTTPS，失败后自动回退并记忆该主机，避免循环 |
 | 网页字体缩放 | 50%–200%（25% 步进），主菜单与设置页均可调整，作用于所有标签 |
-| 长按链接/图片 | 弹出新标签打开、复制链接、分享、下载链接、复制图片地址 |
-| 下拉刷新 / 导航历史 | 页面顶部下拉刷新；长按前进/后退按钮弹出当前标签的最近访问列表 |
-| 打印 / 存为 PDF | 调用系统 `PrintManager` 与 `WebView.createPrintDocumentAdapter` |
-| 标签管理增强 | 标签弹层支持「关闭其他」「全部关闭」「完成」 |
-| 资料页增强 | 书签/历史/阅读列表关键词搜索、书签重命名与改 URL、一键清空历史 |
+| 长按链接/图片 | 新标签打开、复制链接、分享、下载链接、复制图片地址 |
 | 桌面快捷方式 | 长按应用图标可新建标签、打开书签/历史、进入设置 |
-| 更多隐私设置 | 表单自动填充开关、网页深色化开关、拦截广告与追踪器开关、HTTPS 优先开关 |
-
-### 1.2.1 正式签名与更新安全
-
-- 发布包使用 `si-yang-me` 的 Android 发布密钥签名（RSA 4096，v2/v3 APK Signature Scheme），证书 SHA-256：`d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44`。
-- 应用内自动更新在安装前校验下载 APK 的签名证书与当前应用一致，拒绝安装未签名、被篡改或使用其他证书签名的包。
-- 从早期 Debug 签名版升级到正式签名版需先卸载旧版一次（Android 签名限制）；此后同证书版本可无缝自动更新。
 
 ### 多端自适应
+
 | 断点 / 形态 | 布局资源 | 导航方式 | 说明 |
 | --- | --- | --- | --- |
 | 手机 / 默认（`< 600dp`） | `layout/` | 底部 5 键导航 | 顶栏地址区 + 网页区 + 底栏（后退/前进/主页/标签/书签历史） |
-| 折叠屏 / 小屏平板（`sw600dp`） | `layout-sw600dp/` | 左侧导航轨（80dp） | 导航轨含设置入口，内容区占满剩余宽度 |
+| 折叠屏 / 小屏平板（`sw600dp`） | `layout-sw600dp/` | 左侧导航轨（80dp） | 导航轨含设置入口，侧边栏从右侧平滑滑入 |
 | 平板 / 宽屏（`sw900dp`） | `layout-sw900dp/` | 导航轨 + 可收起三栏 | 导航轨 + 阅读区 + 侧栏（书签与最近访问），侧栏可一键收起 |
 | 手表（`UI_MODE_TYPE_WATCH` 或最小宽度 `< 280dp`） | `*_watch.xml` + `item_library_watch.xml` | 极简 4 键底栏 | 点击标题打开地址输入；书签/历史/下载与设置均有独立紧凑布局 |
 
 补充说明：
 - 系统栏通过 `WindowCompat.setDecorFitsSystemWindows(false)` + `WindowInsetsCompat` 处理，适配刘海/挖孔屏与手势导航，并随深浅色切换状态栏图标。
-- 使用 Material 3 DayNight 主题；支持“跟随系统 / 浅色 / 深色”手动切换，切换后本地起始页即时刷新；Android 12+ 自动启用动态取色（DynamicColors）。
-- 字号、触控尺寸、边距通过 `values` / `values-sw600dp` / `values-sw900dp` 的 `dimens.xml` 分级放大。
+- 使用 Material 3 DayNight 主题；支持“跟随系统 / 浅色 / 深色”手动切换，切换后本地起始页即时刷新；Android 12+ 自动启用动态取色（DynamicColors），窗口背景跟随 `?attr/colorSurface`。
+- 字号、触控尺寸、边距通过 `values` / `values-sw600dp` / `values-sw900dp` 的 `dimens.xml` 分级放大，最小文字字号 11sp。
 
 ### 安全与隐私
+
 - 默认禁用 `setAllowFileAccess(false)` 与 `setAllowContentAccess(false)`，网页无法读取本地文件。
 - 混合内容策略为 `MIXED_CONTENT_NEVER_ALLOW`，降级 HTTP 资源直接阻止。
 - 开启 Safe Browsing（可于设置关闭）；SSL 证书错误时一律 `handler.cancel()`，不提供“继续访问”。
 - 严格外部协议白名单：仅 `tel`、`mailto`、`sms`、`geo` 允许交给系统应用；`file:`、`content:`、`intent:`、`javascript:` 及未知协议一律拦截并提示，杜绝 `intent:` 绕过。
-- 内置 30+ 常见广告/统计域名规则，在 `shouldInterceptRequest` 中拦截子资源请求；开启 HTTPS 优先时对公网 HTTP 主框架导航自动升级，失败后回退并记忆该主机。
+- 内置广告/统计域名规则，在 `shouldInterceptRequest` 中拦截子资源请求；开启 HTTPS 优先时对公网 HTTP 主框架导航自动升级，失败后回退并记忆该主机；`hostOf` 截断查询与片段，防止追踪域名绕过，同时识别仿本地域名（如 `127.evil.com`）。
 - 无痕浏览期间禁用 Cookie 与持久化标签，退出时清除 Cookie、WebStorage 与表单数据；不记录历史，也不允许保存书签或阅读列表。
 - 网页权限请求（摄像头/麦克风等）与定位请求一律拒绝；文件选择必须由用户主动触发。
 - 渲染进程异常退出时（`onRenderProcessGone`）自动回收并重建标签，避免整个浏览器崩溃。
 - 不包含统计、广告、推送 SDK；不采集、不上传任何用户数据。
-- 本地起始页为静态 HTML，不含脚本并带严格 CSP。
+- 本地起始页与阅读器视图均为静态 HTML，不含脚本并带严格 CSP。
 
 ---
 
@@ -109,12 +120,13 @@
 
 | 项 | 取值 |
 | --- | --- |
-| 语言 | Java 17（source/target compatibility） |
+| 语言 | Kotlin 2.0.21（JVM 目标 Java 17） |
 | 最低系统 | Android 8.0（API 26） |
 | 目标 / 编译 SDK | API 35 |
-| UI | XML View + AppCompat 1.7.0 + Material 1.12.0 + RecyclerView 1.3.2 |
+| UI | XML View + AppCompat 1.7.0 + Material 1.12.0 + RecyclerView 1.3.2 + DynamicAnimation |
 | WebView 扩展 | androidx.webkit 1.12.1 |
-| 持久化 | `SharedPreferences` + `SQLiteOpenHelper` + `DownloadManager` |
+| 持久化 | `SharedPreferences` + `SQLiteOpenHelper` + `DownloadManager`（仅网页下载） |
+| 应用内更新 | `HttpURLConnection` + `UpdatePolicy` 状态机 + `FileProvider` |
 | 构建 | Gradle Wrapper 8.9 + Android Gradle Plugin 8.7.3 |
 | 测试 | JUnit 4.13.2（纯 JVM 单元测试） |
 
@@ -124,50 +136,57 @@
 
 ```text
 qingzhou-browser/
-├── app/
-│   ├── build.gradle
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml
-│       │   ├── java/com/siyang/qingzhou/
-│       │   │   ├── MainActivity.java        # 浏览器主壳：标签、WebView 配置、地址栏、查找、下载、侧栏
-│       │   │   ├── LibraryActivity.java     # 书签 / 历史 / 下载 / 稍后阅读管理页
-│       │   │   ├── SettingsActivity.java    # 设置与数据清理
-│       │   │   ├── TabsSheet.java           # 标签切换底部弹层
-│       │   │   ├── LibraryAdapter.java      # 通用列表适配器（含手表行布局）
-│       │   │   ├── BrowserTab.java          # 标签模型
-│       │   │   ├── TabStore.java            # 标签 JSON 序列化/容错恢复
-│       │   │   ├── UrlUtils.java            # 输入规范化、URL 判断、文件名清洗
-│       │   │   ├── SearchEngine.java        # 搜索引擎枚举与编码
-│       │   │   ├── HomePage.java            # 本地起始页 HTML 生成
-│       │   │   ├── Prefs.java               # SharedPreferences 封装
-│       │   │   ├── BrowserDatabase.java     # 书签与历史 SQLite
-│       │   │   ├── Bookmark / HistoryItem / LibraryItem.java
-│       │   │   ├── UiUtils.java             # Edge-to-Edge、主题模式、手表判断、格式化
-│       │   │   ├── UpdateChecker.java       # GitHub Releases 检查与版本比较
-│       │   │   ├── UpdateInfo.java          # 更新信息模型
-│       │   │   ├── UpdateInstaller.java     # 更新 APK 下载与安装
-│       │   │   ├── UpdateDownloadReceiver.java # 更新下载完成广播
-│       │   │   ├── UrlSafety.java           # 外链协议白名单、追踪域名规则、HTTPS 升级
-│       │   │   ├── ReaderMode.java          # 无脚本正文提取与转义
-│       │   │   ├── ShortcutHelper.java      # 桌面长按快捷方式
-│       │   │   └── QingzhouApp.java         # Application：主题与动态取色
-│       │   └── res/
-│       │       ├── layout/                  # 默认手机 + 手表 + 公共子布局
-│       │       ├── layout-sw600dp/          # 折叠屏 / 小平板：导航轨
-│       │       ├── layout-sw900dp/          # 平板 / 宽屏：三栏
-│       │       ├── drawable/                # 自绘矢量图标与背景
-│       │       ├── xml/                     # FileProvider 更新文件路径
-│       │       ├── values/ values-night/    # 颜色、主题、字号、字符串
-│       │       ├── values-sw600dp/          # 大屏尺寸
-│       │       └── values-sw900dp/          # 宽屏尺寸
-│       │   └── ApkSignature.java        # 更新包签名证书一致性校验
-│       └── test/java/com/siyang/qingzhou/   # 8 个测试类，43 个单元测试
+├── app/                                     # 应用壳：主题、动态取色、跨模块导航契约注册
+│   └── src/main/java/com/siyang/qingzhou/QingzhouApp.kt
+├── core/
+│   ├── common/                              # 纯 JVM 可测逻辑与数据模型
+│   │   ├── UrlUtils.kt                      # URL 规范化、显示、host 解析、文件名清洗
+│   │   ├── UrlSafety.kt                     # 外链白名单、追踪域名规则、HTTPS 升级、本地主机判断
+│   │   ├── SearchEngine.kt                  # 搜索引擎枚举与查询编码
+│   │   ├── TabStore.kt                      # 标签 JSON 序列化与容错恢复（上限 12）
+│   │   ├── HomePage.kt                      # 无脚本 CSP 起始页 HTML
+│   │   ├── ReaderMode.kt                    # 无脚本正文提取与阅读器字号
+│   │   ├── LibraryBackup.kt                 # 资料库 JSON 备份解析与生成
+│   │   ├── KeyboardShortcuts.kt             # 桌面/平板快捷键映射
+│   │   ├── PrivacyStats.kt                  # 本地追踪域名统计
+│   │   └── model/                           # Bookmark / HistoryItem / LibraryItem
+│   ├── data/                                # 本地持久化
+│   │   ├── Prefs.kt                         # SharedPreferences 与更新状态持久化
+│   │   ├── BrowserDatabase.kt               # bookmarks / history / reading_list SQLite
+│   │   └── LibraryBackupIO.kt               # 资料库备份文件读写
+│   ├── design/                              # 共享资源、主题与动画
+│   │   ├── UiUtils.kt                       # Edge-to-Edge、主题模式、手表判断、格式化
+│   │   ├── MotionUtils.kt                   # 统一动画层
+│   │   └── src/main/res/                    # drawable / mipmap / values / xml/file_paths.xml
+│   ├── navigation/                          # 功能模块导航契约
+│   │   └── NavContracts.kt                  # NavContracts / FeatureIntentProvider / Navigator
+│   └── update/                              # 应用内更新链路
+│       ├── UpdateChecker.kt                 # 多通道更新检查与版本比较
+│       ├── UpdateInfo.kt                    # 更新信息模型
+│       ├── UpdatePolicy.kt                  # 哈希、清单、缓存复用与退避纯规则
+│       ├── UpdateDownloader.kt              # HTTPS 下载、断点续传、完整性与签名校验
+│       ├── UpdateController.kt              # 幂等更新状态机与进度窗口协调
+│       ├── UpdateProgressDialog.kt          # 应用内进度弹窗
+│       ├── UpdateInstaller.kt               # 安装权限引导与 FileProvider 安装
+│       └── ApkSignature.kt                  # v2/v3 签名证书一致性校验
+├── feature/
+│   ├── browser/                             # 主浏览器界面
+│   │   ├── MainActivity.kt                  # 标签、地址栏、WebView、查找、下载、侧栏、菜单
+│   │   ├── BrowserTab.kt                    # 标签模型与页面错误模型
+│   │   ├── WebViewConfigurator.kt           # WebView 安全设置与偏好应用
+│   │   ├── TabsSheet.kt                     # 标签弹层与搜索
+│   │   ├── PullToRefresh.kt                 # 平滑下拉刷新指示器
+│   │   └── ShortcutHelper.kt                # 桌面长按快捷方式
+│   ├── library/                             # 书签 / 历史 / 下载 / 稍后阅读
+│   │   ├── LibraryActivity.kt
+│   │   └── LibraryAdapter.kt
+│   └── settings/                            # 设置、隐私报告与数据备份
+│       └── SettingsActivity.kt
 ├── docs/ui-preview.png
 ├── gradle/wrapper/                          # Gradle 8.9 Wrapper
 ├── build.gradle
 ├── settings.gradle
-└── gradle.properties
+└── gradle.properties                        # qzVersionName / qzVersionCode 版本真源
 ```
 
 ---
@@ -175,9 +194,11 @@ qingzhou-browser/
 ## 构建与运行
 
 ### 环境要求
-- JDK 17 及以上（开发环境使用 OpenJDK 20 运行 Gradle 8.9）
-- Android SDK Platform 35 与 Build-Tools（命令行工具即可）
+
+- JDK 17 及以上
+- Android SDK Platform 35 与 Build-Tools 35.0.0
 - 通过 Android Studio 打开工程，或配置 `ANDROID_HOME` 后用命令行构建
+- 首次构建需要联网下载 Gradle 8.9、AGP、Kotlin 与 AndroidX 依赖；`settings.gradle` 已配置腾讯 Maven 镜像并保留 `google()` / `mavenCentral()` / `gradlePluginPortal()`，可按所在网络环境调整
 
 ### 命令行构建
 
@@ -186,16 +207,16 @@ qingzhou-browser/
 ./gradlew assembleDebug
 # 产物：app/build/outputs/apk/debug/app-debug.apk
 
-# 2. 单元测试
-./gradlew testDebugUnitTest
-# 报告：app/build/reports/tests/testDebugUnitTest/index.html
+# 2. 全量单元测试
+./gradlew test
+# 报告：各模块 build/reports/tests/testDebugUnitTest/index.html
 
 # 3. Lint 静态检查
-./gradlew lintDebug
-# 报告：app/build/reports/lint-results-debug.html
+./gradlew lint
+# 报告：各模块 build/reports/lint-results-debug.html
 
-# 4. 正式签名发布包（需先配置本地签名密钥）
-./gradlew assembleRelease
+# 4. 全量验证 + 正式签名发布包
+./gradlew test lint assembleRelease
 # 产物：app/build/outputs/apk/release/app-release.apk
 ```
 
@@ -216,10 +237,17 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 > qz.key.password=...
 > ```
 >
-> 密钥请**务必长期备份**：Android 仅允许同一签名证书的版本覆盖安装，丢失密钥将导致后续无法推送更新。未配置上述属性时 `assembleRelease` 仍可构建，但产物为未签名包。
+> 启用 APK Signature Scheme v2 / v3。密钥请**务必长期备份**：Android 仅允许同一签名证书的版本覆盖安装，丢失密钥将导致后续无法推送更新。未配置上述属性时 `assembleRelease` 仍可构建，但产物为未签名包。
 
-### 首次联网与仓库配置
-工程使用标准 `google()` / `mavenCentral()` / `gradlePluginPortal()` 仓库，首次构建需要联网下载 Gradle 8.9、AGP 与 AndroidX 依赖。工程未在 `local.properties` 中硬编码 SDK 路径，请由本机 `ANDROID_HOME` 或 Android Studio 自动生成。
+### 发布签名证书
+
+正式发布包由 `si-yang-me` 密钥签名（RSA 4096，v2/v3），证书 SHA-256：
+
+```text
+d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
+```
+
+应用内更新会校验下载 APK 与当前应用证书一致，拒绝未签名、被篡改或其他证书签名的包。从早期 Debug 签名版升级到正式签名版需先卸载旧版一次；此后同证书版本可无缝自动更新。
 
 ---
 
@@ -229,34 +257,45 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 | 检查项 | 结果 |
 | --- | --- |
-| `assembleDebug` | 构建成功，生成约 5.7 MB 的 Debug APK |
-| `assembleRelease` | 构建成功，生成约 4.7 MB 的 `si-yang-me` 正式签名 APK；`apksigner verify` 通过 v2/v3 签名方案；包名 `com.siyang.qingzhou`，`versionName 1.2.1`（`versionCode 4`） |
-| `testDebugUnitTest` | **43 个单元测试全部通过**（8 个测试类） |
-| `lintDebug` | **0 Error**（仍保留少量 Warning，主要是未用资源、SmallSp、Overdraw 等样式建议） |
+| `test` | **24 个测试套件、126 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
+| `lint` | **0 Error** |
+| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.3.2`（`versionCode 6`） |
+| 更新链路实测 | 已实测 `latest` API、Releases 列表 API、公开 Atom Feed 与 Release APK 的 HEAD 可达性 |
 
 单元测试覆盖：
-- `UrlUtilsTest`（11）：URL 保留、裸域名补 `https://`、`localhost`/IP 补 `http://`、纯文本转搜索、四种搜索引擎、危险协议永不执行、空白与首页别名、`prettyUrl`、`hostOf`、`sanitizeFileName` 等。
-- `SearchEngineTest`（4）：ID 解析与未知回退、中文查询编码、各引擎查询参数、搜索地址合法性。
-- `HomePageTest`（5）：无脚本与 CSP、表单 `GET` 提交、百度 `wd` 参数、深色模式类名、书签标题/URL 转义、非 Web 书签过滤、空标题回退。
-- `TabStoreTest`（5）：序列化往返、损坏 JSON 容错、越界索引夹紧与非法条目跳过、标签数量上限、空标题处理。
-- `UpdateCheckerTest`（7）：Linux 风格版本比较、`-rc` 预发布排除、非法标签拒绝、GitHub Releases JSON 解析、草稿/预发布过滤、非 HTTPS 或外部域名 APK 拒绝。
-- `UrlSafetyTest`（4）：外链协议白名单、追踪域名匹配、公网 HTTP→HTTPS 升级与本机地址豁免、`hostOf` 与私有网段判断。
-- `ReaderModeTest`（4）：标题提取、脚本/样式/导航剥离、源码文本转义防 XSS、过短页面拒绝。
-- `ApkSignatureTest`（3）：SHA-256 指纹计算、未签名/缺失文件拒绝、真实 JAR 签名证书提取与篡改检测。
 
-**验证边界**：当前构建环境为无图形界面的 Linux 容器，未连接 Android 真机或模拟器，因此上述结果来自编译、JVM 单元测试与 Android Lint，**尚未进行真机交互与多设备界面实测**。
+- `core:common`：`UrlUtilsTest`、`UrlSafetyTest`、`SearchEngineTest`、`TabStoreTest`、`HomePageTest`、`ReaderModeTest`、`LibraryBackupTest`、`KeyboardShortcutsTest`、`PrivacyStatsTest`，覆盖 URL 规范化、协议白名单、追踪域名与本地主机判断、搜索引擎、标签序列化、无脚本 HTML 与转义、备份解析、快捷键与隐私统计。
+- `core:update`：`UpdateCheckerTest`、`UpdatePolicyTest`、`ApkSignatureTest`，覆盖 Linux 风格版本比较、草稿/预发布过滤、JSON 数组与 Atom 标签解析、API 限流时的公开资产构造、SHA-256 清单与冲突检测、缓存复用、退避策略、签名指纹与篡改检测。
+
+**验证边界**：当前构建环境为无图形界面的 Linux 容器，未连接 Android 真机或模拟器，因此上述结果来自编译、JVM 单元测试、Android Lint 与 `apksigner` 校验，尚未进行真机交互与多设备界面实测。
 
 ---
 
 ## 已知限制
 
 - 仅支持 `http` / `https` 网页；`file://` 与 `content://` 页面不对网页开放（出于安全考虑）。
-- 未实现书签导入/导出、密码管理、多窗口分屏与桌面小组件。
-- 追踪拦截采用内置静态域名列表，不含规则订阅与自定义规则界面；阅读器模式基于本地正文提取，对复杂动态页面可能无法生成阅读视图。
-- 自动更新依赖 GitHub Releases 网络可达，且安装时需允许“安装未知应用”；安装前会校验下载 APK 的签名证书与当前应用一致。
+- 未实现密码管理、多窗口分屏与桌面小组件；追踪拦截采用内置静态域名列表，不含规则订阅与自定义规则界面。
+- 阅读器模式基于本地正文提取，对复杂动态页面可能无法生成阅读视图。
+- 自动更新依赖 GitHub Releases 网络可达，且安装时需允许“安装未知应用”；若某次 Release 缺少 `.sha256` 附件，仍会以 ZIP CRC、包名与同签名证书校验，但无法进行 SHA-256 比对。
 - 从 v1.0 / v1.2 等 **Debug 签名版**升级到 v1.2.1 及之后的 **正式签名版**时，Android 不允许跨签名覆盖安装，需先卸载旧版一次；此后同一 `si-yang-me` 密钥签名的版本可正常自动更新。
 - 下载记录仅保留最近 100 条 ID；历史仅保留最近 1000 条；发布版未启用代码混淆。
 - 手表界面以 Wear 独立应用方式声明（`com.google.android.wearable.standalone=true`），但仍使用完整 APK 内置的 WebView，实际体验取决于手表设备的 WebView 支持情况。
+- 已发布的 Git 标签与 Release 附件保持不可变；`main` 分支可能包含标签之后的文档与源码补丁。
+
+---
+
+## 资料来源
+
+- `gradle.properties:8-9`：版本真源 `qzVersionName=1.3.2`、`qzVersionCode=6`
+- `settings.gradle:19-28`：9 个 Gradle 模块清单
+- `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateChecker.kt:23-190`：多通道更新检查、Atom 备用通道与资产信任规则
+- `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateDownloader.kt:15-137`：应用内下载、断点续传与完整性校验
+- `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateController.kt:12-89`：幂等更新状态机
+- `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdatePolicy.kt:5-110`：纯函数策略
+- `core/common/src/main/java/com/siyang/qingzhou/core/common/UrlSafety.kt`：外链白名单与追踪域名规则
+- `core/design/src/main/java/com/siyang/qingzhou/core/design/MotionUtils.kt`：统一动画层
+- `core/common/src/main/res/values/strings.xml:141`：应用关于文案与 Kotlin 多模块描述
+- `app/build.gradle:27-30`、`core/design/src/main/res/xml/file_paths.xml`：版本配置与 FileProvider 路径
 
 ---
 

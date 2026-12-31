@@ -54,7 +54,8 @@ class UpdatePolicyTest {
         assertFalse(UpdatePolicy.canReuseCached("v1.3.0", "v1.3.2", true, hashA, hashA))
         assertFalse(UpdatePolicy.canReuseCached("v1.3.2", "v1.3.2", false, hashA, hashA))
         assertFalse(UpdatePolicy.canReuseCached("v1.3.2", "v1.3.2", true, hashA, hashB))
-        assertFalse(UpdatePolicy.canReuseCached("v1.3.2", "v1.3.2", true, hashA, ""))
+        assertTrue(UpdatePolicy.canReuseCached("v1.3.2", "v1.3.2", true, hashA, ""))
+        assertFalse(UpdatePolicy.canReuseCached("v1.3.2", "v1.3.2", true, "", ""))
     }
 
     @Test

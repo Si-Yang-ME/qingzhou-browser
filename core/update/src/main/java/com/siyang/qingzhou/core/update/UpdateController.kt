@@ -45,12 +45,10 @@ object UpdateController {
         Thread({
             val expected = UpdateDownloader.resolveExpectedSha256(info)
             val apk = UpdateDownloader.cachedApk(activity, info)
-            val reusable = expected.isNotEmpty() &&
-                UpdatePolicy.canReuseCached(
-                    prefs.updateVersion(), info.version, apk.isFile,
-                    UpdateDownloader.sha256Of(apk), expected
-                ) &&
-                UpdateDownloader.verifyApkIntegrity(activity, apk, expected)
+            val reusable = UpdatePolicy.canReuseCached(
+                prefs.updateVersion(), info.version, apk.isFile,
+                UpdateDownloader.sha256Of(apk), expected
+            ) && UpdateDownloader.verifyApkIntegrity(activity, apk, expected)
             main.post {
                 if (activity.isFinishing || activity.isDestroyed) return@post
                 if (reusable) {

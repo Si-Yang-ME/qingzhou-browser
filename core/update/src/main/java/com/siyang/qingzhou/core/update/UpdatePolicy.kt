@@ -87,8 +87,8 @@ object UpdatePolicy {
 
     /**
      * True when a locally cached APK can be reused without another download.
-     * A declared digest is mandatory for reuse; if the digest is missing the file must be
-     * re-downloaded and checked by signature alone.
+     * When a digest is declared it must match; when absent, a valid same-version digest is
+     * still required because the caller additionally verifies ZIP CRC, package name and signature.
      */
     fun canReuseCached(
         cachedVersion: String?,
@@ -99,9 +99,10 @@ object UpdatePolicy {
     ): Boolean {
         if (!fileExists) return false
         if (cachedVersion.isNullOrEmpty() || cachedVersion != targetVersion) return false
+        val actual = normalizeSha256(actualSha256)
+        if (actual.isEmpty()) return false
         val expected = normalizeSha256(expectedSha256)
-        if (expected.isEmpty()) return false
-        return normalizeSha256(actualSha256) == expected
+        return expected.isEmpty() || actual == expected
     }
 
     /** Exponential backoff with a small jitter-free cap for transient HTTP/network failures. */

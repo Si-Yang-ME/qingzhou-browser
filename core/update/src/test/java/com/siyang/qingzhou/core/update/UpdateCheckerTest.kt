@@ -128,6 +128,27 @@ class UpdateCheckerTest {
         assertEquals("v1.3.2", info!!.version)
     }
 
+    @Test
+    fun buildsTrustedAtomOfferWhenApiIsRateLimited() {
+        val hash = "a".repeat(64)
+        val manifest = "$hash  qingzhou-browser-v1.3.2.apk"
+        val offer = UpdateChecker.buildAtomOffer("v1.3.2", manifest)
+        assertNotNull(offer)
+        assertEquals("v1.3.2", offer!!.version)
+        assertEquals(APK_132_URL, offer.apkUrl)
+        assertEquals(hash, offer.sha256)
+        assertEquals("$APK_132_URL.sha256", offer.sha256Url)
+
+        val withoutManifest = UpdateChecker.buildAtomOffer("v1.3.2", null)
+        assertNotNull(withoutManifest)
+        assertEquals("", withoutManifest!!.sha256)
+        assertEquals("", withoutManifest.sha256Url)
+
+        assertNull(UpdateChecker.buildAtomOffer("v1.4-rc1", manifest))
+        assertNull(UpdateChecker.buildAtomOffer("nightly", manifest))
+        assertFalse(UpdateChecker.assetExists("https://evil.example/qingzhou-browser-v1.3.2.apk"))
+    }
+
     companion object {
         private const val APK_URL =
             "https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/v1.1/qingzhou-browser-v1.1.apk"

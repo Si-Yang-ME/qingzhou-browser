@@ -99,7 +99,7 @@ object UpdateDownloader {
         var lastError: IOException = IOException("下载失败")
 
         for (attempt in 0 until MAX_ATTEMPTS) {
-            val resumeFrom = if (attempt == 0 && part.isFile) part.length() else 0L
+            val resumeFrom = if (part.isFile) part.length() else 0L
             try {
                 transfer(info.apkUrl, part, resumeFrom, listener)
                 if (expected.isNotEmpty()) {
@@ -256,7 +256,9 @@ object UpdateDownloader {
             val append = code == HttpURLConnection.HTTP_PARTIAL && resumeFrom > 0L
             if (!append && target.exists() && !target.delete()) throw IOException("无法重置临时文件")
             val contentLength = connection.contentLengthLong
-            val total = if (contentLength > 0L) resumeFrom + contentLength else -1L
+            val total = if (contentLength > 0L) {
+                if (append) resumeFrom + contentLength else contentLength
+            } else -1L
             var downloaded = if (append) resumeFrom else 0L
             listener?.onProgress(downloaded, total)
 

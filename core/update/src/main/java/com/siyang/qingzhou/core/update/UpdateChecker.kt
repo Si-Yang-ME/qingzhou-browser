@@ -74,10 +74,15 @@ object UpdateChecker {
         if (direct.networkError) transportFailures++
 
         val listed = fetch(RELEASE_LIST_URL) { json ->
-            val releases = JSONObject(json).optJSONArray("releases")
-            if (releases == null) {
-                if (JSONObject(json).has("tag_name")) parseReleaseJson(json) else null
-            } else parseReleaseArray(releases)
+            val trimmed = json.trim()
+            if (trimmed.startsWith("[")) {
+                parseReleaseArray(json)
+            } else {
+                val root = JSONObject(json)
+                val releases = root.optJSONArray("releases")
+                if (releases != null) parseReleaseArray(releases)
+                else if (root.has("tag_name")) parseReleaseJson(json) else null
+            }
         }
         endpoints++
         if (listed.info != null) return FetchOutcome(listed.info, false)
@@ -91,10 +96,40 @@ object UpdateChecker {
                 val byTag = fetch(TAG_RELEASE_URL + tag)
                 if (byTag.info?.version == tag) return byTag
                 if (byTag.networkError) transportFailures++
+                // When the API is rate-limited, construct the public release asset URL directly
+                // from the Atom tag and verify that the asset exists via HEAD.
+                val shaUrl = buildAtomSha256Url(tag)
+                val manifest = if (shaUrl != null && isTrustedSha256Url(shaUrl)) readUrl(shaUrl) else null
+                val atomOffer = buildAtomOffer(tag, manifest)
+                if (atomOffer != null && assetExists(atomOffer.apkUrl)) {
+                    return FetchOutcome(atomOffer, false)
+                }
             }
         }
         return FetchOutcome(null, transportFailures >= endpoints)
     }
+
+    /** Builds a trusted public release APK offer from an Atom tag, with an optional manifest. */
+    internal fun buildAtomOffer(tag: String, sha256Manifest: String? = null): UpdateInfo? {
+        if (!isStableVersionTag(tag)) return null
+        val apkName = "qingzhou-browser-$tag.apk"
+        if (!UpdatePolicy.isReleaseApkName(apkName)) return null
+        val apkUrl = "$EXPECTED_ASSET_PREFIX$tag/$apkName"
+        if (!isTrustedAssetUrl(apkUrl)) return null
+        val shaUrl = "$apkUrl.sha256"
+        val expected = if (isTrustedSha256Url(shaUrl)) {
+            UpdatePolicy.parseSha256Manifest(sha256Manifest, apkName)
+        } else ""
+        return UpdateInfo(
+            version = tag,
+            apkUrl = apkUrl,
+            sha256 = expected,
+            sha256Url = if (expected.isNotEmpty()) shaUrl else ""
+        )
+    }
+
+    internal fun buildAtomSha256Url(tag: String): String? =
+        buildAtomOffer(tag)?.apkUrl?.let { "$it.sha256" }
 
     private fun fetch(
         endpoint: String,
@@ -130,6 +165,25 @@ object UpdateChecker {
             readBody(connection.inputStream)
         } catch (_: Exception) {
             null
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    /** Confirms a trusted public release asset exists without downloading it. */
+    internal fun assetExists(url: String): Boolean {
+        if (!isTrustedAssetUrl(url)) return false
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = URL(url).openConnection() as HttpURLConnection
+            connection.requestMethod = "HEAD"
+            connection.connectTimeout = CONNECT_TIMEOUT_MS
+            connection.readTimeout = READ_TIMEOUT_MS
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("User-Agent", "QingzhouBrowser/" + BuildConfig.VERSION_NAME)
+            connection.responseCode == HttpURLConnection.HTTP_OK
+        } catch (_: Exception) {
+            false
         } finally {
             connection?.disconnect()
         }
