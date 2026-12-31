@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Theme keeps Material3 as an attribute carrier; all visible widgets are self-drawn glass views. -->
     <style name="Theme.Qingzhou" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/qz_primary</item>
         <item name="colorOnPrimary">@color/qz_on_primary</item>
@@ -21,7 +22,7 @@
         <item name="colorError">@color/qz_error</item>
         <item name="colorOnError">@color/qz_on_error</item>
         <item name="android:colorBackground">?attr/colorSurface</item>
-        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:windowBackground">@drawable/bg_glass_canvas</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
@@ -29,37 +30,21 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowDisablePreview">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="p">shortEdges</item>
-        <item name="shapeAppearanceSmallComponent">@style/Shape.Qingzhou.Rounded</item>
-        <item name="shapeAppearanceMediumComponent">@style/Shape.Qingzhou.Rounded</item>
-        <item name="shapeAppearanceLargeComponent">@style/Shape.Qingzhou.RoundedLarge</item>
     </style>
 
-    <style name="Shape.Qingzhou.Rounded" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">12dp</item>
-    </style>
-
-    <style name="Shape.Qingzhou.RoundedLarge" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">20dp</item>
-    </style>
-
-    <style name="Widget.Qingzhou.NavButton" parent="Widget.Material3.Button.IconButton">
+    <style name="Widget.Qingzhou.NavButton" parent="">
         <item name="android:layout_width">@dimen/nav_touch_size</item>
         <item name="android:layout_height">@dimen/nav_touch_size</item>
         <item name="android:padding">10dp</item>
-        <item name="android:scaleType">fitCenter</item>
-        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
-        <item name="android:tint">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="Widget.Qingzhou.RailItem" parent="Widget.Qingzhou.NavButton">
+    <style name="Widget.Qingzhou.RailItem" parent="">
         <item name="android:layout_width">56dp</item>
         <item name="android:layout_height">52dp</item>
-        <item name="android:padding">14dp</item>
+        <item name="android:padding">13dp</item>
     </style>
 
-    <style name="Widget.Qingzhou.TopButton" parent="Widget.Qingzhou.NavButton">
+    <style name="Widget.Qingzhou.TopButton" parent="">
         <item name="android:layout_width">44dp</item>
         <item name="android:layout_height">44dp</item>
         <item name="android:padding">10dp</item>
@@ -73,11 +58,11 @@
         <item name="android:maxLines">1</item>
     </style>
 
-    <style name="TextAppearance.Qingzhou.WatchTab" parent="TextAppearance.Material3.TitleSmall">
+    <style name="TextAppearance.Qingzhou.WatchTab" parent="">
         <item name="android:textSize">12sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <!-- iOS inset-grouped footer/header caption -->
     <style name="Widget.Qingzhou.SectionHeader" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
@@ -96,15 +81,10 @@
         <item name="android:letterSpacing">-0.01</item>
     </style>
 
-    <style name="Widget.Qingzhou.IosCard" parent="Widget.Material3.CardView.Outlined">
-        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
-        <item name="strokeColor">@android:color/transparent</item>
-        <item name="cardCornerRadius">14dp</item>
-        <item name="cardElevation">0dp</item>
+    <style name="Widget.Qingzhou.IosCard" parent="">
         <item name="android:layout_margin">@dimen/card_margin</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:foreground">?attr/selectableItemBackground</item>
     </style>
 
     <style name="Widget.Qingzhou.LibraryCard" parent="Widget.Qingzhou.IosCard" />

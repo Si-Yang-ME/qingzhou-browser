@@ -10,13 +10,14 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.materialswitch.MaterialSwitch
 import com.siyang.qingzhou.core.common.SearchEngine
 import com.siyang.qingzhou.core.data.BrowserDatabase
 import com.siyang.qingzhou.core.data.LibraryBackupIO
 import com.siyang.qingzhou.core.data.Prefs
+import com.siyang.qingzhou.core.design.GlassSwitch
+import com.siyang.qingzhou.core.design.GlassToolbar
+import com.siyang.qingzhou.core.design.AdaptiveWindow
 import com.siyang.qingzhou.core.design.MotionUtils
 import com.siyang.qingzhou.core.design.UiUtils
 import com.siyang.qingzhou.core.update.UpdateChecker
@@ -69,20 +70,14 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val watch = UiUtils.isWatch(this)
         setContentView(if (watch) R.layout.activity_settings_watch else R.layout.activity_settings)
-        UiUtils.applyEdgeToEdge(this, findViewById(R.id.root))
+        AdaptiveWindow.apply(this, findViewById(R.id.root))
+        AdaptiveWindow.constrainContentWidth(
+            findViewById(R.id.settings_container), AdaptiveWindow.profileOf(this)
+        )
 
         prefs = Prefs(this)
-        findViewById<MaterialToolbar>(R.id.toolbar)?.setNavigationOnClickListener { finish() }
+        findViewById<GlassToolbar>(R.id.toolbar)?.setNavigationOnClickListener { finish() }
         findViewById<View>(R.id.watch_back)?.setOnClickListener { finish() }
-
-        val widthDp = resources.configuration.screenWidthDp
-        findViewById<View>(R.id.settings_container)?.let { container ->
-            if (widthDp >= 720) {
-                container.layoutParams = container.layoutParams.apply {
-                    width = resources.getDimensionPixelSize(R.dimen.content_max_width)
-                }
-            }
-        }
 
         searchEngineValue = findViewById(R.id.value_search_engine)
         themeValue = findViewById(R.id.value_theme)
@@ -137,7 +132,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun bindSwitch(switchId: Int, rowId: Int, initial: Boolean, setter: (Boolean) -> Unit) {
-        val toggle = findViewById<MaterialSwitch>(switchId) ?: return
+        val toggle = findViewById<GlassSwitch>(switchId) ?: return
         toggle.isChecked = initial
         toggle.setOnCheckedChangeListener { _, checked ->
             setter(checked)

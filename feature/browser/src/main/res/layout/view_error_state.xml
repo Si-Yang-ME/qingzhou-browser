@@ -41,9 +41,8 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="14sp" />
 
-    <com.google.android.material.button.MaterialButton
+    <com.siyang.qingzhou.core.design.GlassButton
         android:id="@+id/error_retry"
-        style="@style/Widget.Material3.Button.TonalButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"

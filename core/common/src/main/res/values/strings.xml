@@ -138,7 +138,7 @@
     <string name="settings_clear_done">浏览数据已清除</string>
     <string name="settings_about_title">关于轻舟浏览器</string>
     <string name="settings_about_desc">版本 %1$s</string>
-    <string name="settings_about_message">轻舟浏览器 %1$s\n\n一个使用 Kotlin 与 Android View 编写、按分层多模块架构组织的轻量浏览器：多标签、书签、历史、下载、页面查找、阅读器、无痕浏览、桌面模式与自适应布局。\n\n网页由系统 Android WebView 渲染；应用不收集、不上传任何个人数据。</string>
+    <string name="settings_about_message">轻舟浏览器 %1$s\n\nKotlin 多模块架构，采用本地自绘液态玻璃界面与应用内断点续传下载，支持手机、平板、折叠屏、手表及各类异形屏幕自适应；包含多标签、书签、历史、资料库、页面查找、阅读器、无痕浏览与同签名自动更新。\n\n网页由系统 Android WebView 渲染；应用不收集、不上传任何个人数据。</string>
     <string name="settings_made_with">使用 Kotlin 与 Android View 构建</string>
 
     <string name="update_found_title">发现新版本 %1$s</string>
@@ -277,4 +277,5 @@
     <string name="settings_section_library">数据备份</string>
     <string name="privacy_report_top">最常拦截的追踪域名：%1$s</string>
     <string name="privacy_report_none">暂无追踪域名记录</string>
+    <string name="toast_download_complete">下载完成：%1$s</string>
 </resources>

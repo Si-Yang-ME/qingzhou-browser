@@ -3,7 +3,6 @@ package com.siyang.qingzhou.feature.browser
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -16,7 +15,6 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.os.Message
 import android.print.PrintManager
 import android.text.Editable
@@ -54,11 +52,9 @@ import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
-import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -67,7 +63,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.siyang.qingzhou.core.common.HomePage
@@ -83,7 +78,13 @@ import com.siyang.qingzhou.core.common.model.HistoryItem
 import com.siyang.qingzhou.core.data.BrowserDatabase
 import com.siyang.qingzhou.core.data.LibraryBackupIO
 import com.siyang.qingzhou.core.data.Prefs
+import com.siyang.qingzhou.core.design.AdaptiveWindow
+import com.siyang.qingzhou.core.design.GlassButton
+import com.siyang.qingzhou.core.design.GlassIconButton
+import com.siyang.qingzhou.core.design.GlassProgress
 import com.siyang.qingzhou.core.design.MotionUtils
+import com.siyang.qingzhou.core.download.DownloadEngine
+import com.siyang.qingzhou.core.download.DownloadRules
 import com.siyang.qingzhou.core.design.UiUtils
 import com.siyang.qingzhou.core.update.UpdateChecker
 import com.siyang.qingzhou.core.update.UpdateController
@@ -103,7 +104,6 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var database: BrowserDatabase
-    private var downloadManager: DownloadManager? = null
 
     private val tabs = mutableListOf<BrowserTab>()
     private var current: BrowserTab? = null
@@ -127,18 +127,18 @@ class MainActivity : AppCompatActivity() {
     private var suggestionAdapter: ArrayAdapter<String>? = null
     private var incognitoBanner: View? = null
     private var btnExitIncognito: View? = null
-    private var btnRefresh: ImageButton? = null
+    private var btnRefresh: GlassIconButton? = null
     private var urlIcon: ImageView? = null
-    private var btnStar: ImageButton? = null
-    private var btnMore: ImageButton? = null
-    private var btnBack: ImageButton? = null
-    private var btnForward: ImageButton? = null
-    private var btnHome: ImageButton? = null
-    private var btnTabs: ImageButton? = null
-    private var btnLibrary: ImageButton? = null
-    private var btnSettings: ImageButton? = null
-    private var btnTogglePanel: ImageButton? = null
-    private var progressBar: ProgressBar? = null
+    private var btnStar: GlassIconButton? = null
+    private var btnMore: GlassIconButton? = null
+    private var btnBack: GlassIconButton? = null
+    private var btnForward: GlassIconButton? = null
+    private var btnHome: GlassIconButton? = null
+    private var btnTabs: GlassIconButton? = null
+    private var btnLibrary: GlassIconButton? = null
+    private var btnSettings: GlassIconButton? = null
+    private var btnTogglePanel: GlassIconButton? = null
+    private var progressBar: GlassProgress? = null
     private var webContainer: FrameLayout? = null
     private var sidePanel: View? = null
     private var sidePanelContent: LinearLayout? = null
@@ -151,7 +151,7 @@ class MainActivity : AppCompatActivity() {
     private var errorIcon: ImageView? = null
     private var errorTitle: TextView? = null
     private var errorMessage: TextView? = null
-    private var errorRetry: MaterialButton? = null
+    private var errorRetry: GlassButton? = null
 
     private var appliedSearchEngine: SearchEngine? = null
     private var appliedDesktopMode = false
@@ -165,7 +165,6 @@ class MainActivity : AppCompatActivity() {
     private var appliedResetVersion = 0
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
-    private var pendingDownload: PendingDownload? = null
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -185,14 +184,17 @@ class MainActivity : AppCompatActivity() {
         filePathCallback = null
     }
 
-    private val downloadPermissionLauncher = registerForActivityResult(
+    private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val pending = pendingDownload
-        pendingDownload = null
-        if (pending == null) return@registerForActivityResult
-        if (granted) enqueueDownload(pending)
-        else Toast.makeText(this, R.string.toast_download_permission_denied, Toast.LENGTH_SHORT).show()
+    ) { /* Download progress still works without notifications when denied. */ }
+
+    private fun applyAdaptiveProfile() {
+        val profile = AdaptiveWindow.profileOf(this)
+        AdaptiveWindow.applyProfile(findViewById(R.id.address_pill), 0, profile.addressBarHeightDp)
+        AdaptiveWindow.applyProfile(findViewById(R.id.bottom_bar), 0, profile.bottomBarHeightDp)
+        AdaptiveWindow.applyProfile(findViewById(R.id.nav_rail), profile.navRailWidthDp, 0)
+        AdaptiveWindow.applyProfile(findViewById(R.id.side_panel), profile.sidePanelWidthDp, 0)
+        AdaptiveWindow.applyPadding(findViewById(R.id.top_bar), profile.horizontalPaddingDp)
     }
 
     private val libraryLauncher = registerForActivityResult(
@@ -242,14 +244,20 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         database = BrowserDatabase.getInstance(this)
-        downloadManager = getSystemService(DOWNLOAD_SERVICE) as? DownloadManager
 
         watchLayout = UiUtils.isWatch(this)
         setContentView(if (watchLayout) R.layout.activity_main_watch else R.layout.activity_main)
         root = findViewById(R.id.root)
-        root?.let { UiUtils.applyEdgeToEdge(this, it) }
+        root?.let { AdaptiveWindow.apply(this, it) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
 
         bindViews()
+        applyAdaptiveProfile()
         setupListeners()
         setupSuggestions()
         initPreferenceSnapshot()
@@ -932,7 +940,7 @@ class MainActivity : AppCompatActivity() {
         star.contentDescription = getString(if (marked) R.string.bookmark_remove else R.string.bookmark_add)
         val colorAttr = if (marked) androidx.appcompat.R.attr.colorPrimary
         else com.google.android.material.R.attr.colorOnSurfaceVariant
-        star.imageTintList = ColorStateList.valueOf(MaterialColors.getColor(star, colorAttr))
+        star.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(star, colorAttr)))
         if (animate) MotionUtils.pulse(star)
     }
 
@@ -1744,47 +1752,19 @@ class MainActivity : AppCompatActivity() {
     // ---------------------------------------------------------------------------------------
 
     private fun handleDownload(url: String?, userAgent: String?, contentDisposition: String?, mimeType: String?) {
-        if (!UrlUtils.isWebUrl(url)) {
+        if (!DownloadRules.isAllowedUrl(url)) {
             Toast.makeText(this, R.string.toast_download_unsupported, Toast.LENGTH_SHORT).show()
             return
         }
-        val fileName = UrlUtils.sanitizeFileName(URLUtil.guessFileName(url, contentDisposition, mimeType))
-        val cookie = CookieManager.getInstance().getCookie(url)
-        val pending = PendingDownload(url!!, userAgent, cookie, mimeType, fileName)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            pendingDownload = pending
-            downloadPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            return
-        }
-        enqueueDownload(pending)
-    }
-
-    private fun enqueueDownload(pending: PendingDownload) {
-        val manager = downloadManager
-        if (manager == null) {
+        val engine = DownloadEngine.get(this)
+        if (!userAgent.isNullOrBlank()) engine.setUserAgent(userAgent)
+        val name = DownloadRules.guessFileName(url!!, contentDisposition, mimeType)
+        val task = engine.enqueue(url, fileName = name, mimeType = mimeType)
+        if (task == null) {
             Toast.makeText(this, R.string.toast_download_failed, Toast.LENGTH_SHORT).show()
-            return
-        }
-        try {
-            val request = DownloadManager.Request(Uri.parse(pending.url)).apply {
-                setTitle(pending.fileName)
-                setDescription(pending.fileName)
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, pending.fileName)
-                setAllowedOverMetered(true)
-                setAllowedOverRoaming(false)
-                if (!TextUtils.isEmpty(pending.mimeType)) setMimeType(pending.mimeType)
-                if (!TextUtils.isEmpty(pending.userAgent)) addRequestHeader("User-Agent", pending.userAgent)
-                if (!TextUtils.isEmpty(pending.cookie)) addRequestHeader("Cookie", pending.cookie)
-            }
-            prefs.addDownloadId(manager.enqueue(request))
-            Toast.makeText(this, getString(R.string.toast_download_started, pending.fileName),
+        } else {
+            Toast.makeText(this, getString(R.string.toast_download_started, task.fileName),
                 Toast.LENGTH_SHORT).show()
-        } catch (_: RuntimeException) {
-            Toast.makeText(this, R.string.toast_download_failed, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -2103,14 +2083,6 @@ class MainActivity : AppCompatActivity() {
             callback?.invoke(origin, false, false)
         }
     }
-
-    private data class PendingDownload(
-        val url: String,
-        val userAgent: String?,
-        val cookie: String?,
-        val mimeType: String?,
-        val fileName: String
-    )
 
     companion object {
         const val ACTION_NEW_TAB = "com.siyang.qingzhou.ACTION_NEW_TAB"

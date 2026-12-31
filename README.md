@@ -1,8 +1,8 @@
 # 轻舟浏览器 · QingzhouBrowser
 
-一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + XML View + AndroidX/Material 3 + 系统 WebView**，采用 iOS Safari 风格视觉设计（胶囊地址栏、大标题、圆角分组卡片、细分隔线、iOS 系统色），一套代码覆盖手机、折叠屏、平板与手表。
+一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + 自绘液态玻璃 View + 系统 WebView**，采用 iOS 26 Liquid Glass 风格视觉语言（通透折射、镜面高光、双层描边、胶囊控件与 iOS 系统色），全部可见控件本地自绘、零标准控件外观，一套代码覆盖手机、折叠屏、平板、手表及各类异形屏幕。
 
-当前版本：**1.3.2**（`versionCode=6`），代码按 `core` 与 `feature` 分层拆分为 9 个 Gradle 模块。
+当前版本：**1.3.6**（`versionCode=7`），代码按 `core` 与 `feature` 分层拆分为 10 个 Gradle 模块。
 
 ![轻舟浏览器多端界面预览](docs/ui-preview.png)
 
@@ -14,7 +14,7 @@
 
 - **原生且模块化**：全部使用 Kotlin 与标准 Android View 体系，不依赖 Compose 或跨端框架；核心纯逻辑、数据、更新、设计系统、导航契约与功能界面分别落在独立模块，边界清晰、可单独测试。
 - **功能齐全**：多标签、地址栏智能解析与联想、本地起始页、书签、历史、下载管理、页内查找、网页分享、桌面模式、无图模式、深色与动态取色、无痕浏览、阅读器模式、稍后阅读、追踪拦截、打印/PDF、字体缩放、键盘快捷键与资料库 JSON 备份。
-- **自己会适应**：`layout/`、`layout-sw600dp/`、`layout-sw900dp/` 三档响应式布局，加上手表专用界面，按窗口宽度与设备形态自动切换，而不是按机型写死。
+- **自己会适应**：`DeviceProfile` 纯规则引擎 + 多维度资源限定符（宽度、高度、方形、圆屏、超宽、极矮、极小），覆盖手机、折叠屏、平板、手表、方形屏、车机/电视窗口与分屏，并钳制字体缩放与触控目标，避免重叠、截断与零高度视口。
 - **流畅而克制**：统一动画层提供面板滑入、标签交叉淡入、列表交错入场与轻按反馈，尊重用户动画开关与系统动画缩放；不使用第三方统计 SDK，不申请定位/相机/麦克风，不允许网页访问本地文件，不绕过 SSL 错误。
 - **更新链路可靠**：多通道检查 GitHub Releases，应用内下载并实时展示进度，校验 SHA-256、ZIP 完整性、包名与同签名证书；同一版本安装包校验通过后再次点击直接安装，不重复下载。
 
@@ -33,7 +33,7 @@
 | 起始页 | 内置 `about:home` 本地页面：无 JavaScript、带 CSP、搜索框、快捷入口、隐私报告卡片、稍后阅读卡片与最近书签，浅色/深色自适应 |
 | 页内查找 | `WebView.findAllAsync`，上一个/下一个、匹配计数与关键词高亮；顶部查找栏从上方平滑滑入 |
 | 分享与外链 | 系统分享面板分享当前链接；用外部浏览器打开当前页面（可配置） |
-| 网页下载 | 基于系统 `DownloadManager`，通知栏进度、完成后打开；透传 UA 与 Cookie；资料页展示进度、大小、时间，支持复制链接与重新下载 |
+| 网页下载 | 应用内 `DownloadEngine`：HTTPS 断点续传、自动重试、暂停/继续/取消、重复 URL 复用、完成通知与打开/分享；保存到应用私有下载目录，无需存储权限，资料页展示进度、大小与时间 |
 | 阅读器 | 提取正文并剥离脚本、样式、表单与外链，重新转义输出为无脚本 CSP 阅读视图；支持独立于全局缩放的阅读器字号 |
 | 打印 | 调用系统 `PrintManager` 与 `WebView.createPrintDocumentAdapter` 打印或存为 PDF |
 | 上传与弹窗 | `WebChromeClient.onShowFileChooser` + `ActivityResultLauncher`；支持用户手势触发的 `target="_blank"` 与 `window.open` |
@@ -45,7 +45,7 @@
 | 书签 | SQLite 持久化、标题与 URL 去重、可重命名/修改 URL、一键收藏/取消 |
 | 历史 | SQLite UPSERT 记录访问次数，保留最近 1000 条，支持逐条删除、搜索与清空 |
 | 稍后阅读 | SQLite `reading_list` 表，菜单一键加入，资料页第四 Tab「稍后阅读」管理 |
-| 下载记录 | 记录最近 100 个下载任务 ID，在「下载」页展示状态、进度、大小与时间 |
+| 下载记录 | 本地 SQLite `downloads` 表持久化任务状态、路径、字节数与 MIME，进程重启后可恢复；「下载」页点击可暂停、继续、重试或打开文件 |
 | 数据备份 | 将书签、历史与阅读列表导出为本地 JSON，并可从轻舟导出的 JSON 恢复；解析时校验格式、URL 协议与条目数量 |
 | 设置 | 搜索引擎（必应 / 百度 / Google / DuckDuckGo）、外观主题（跟随系统 / 浅色 / 深色）、保存历史、阻止第三方 Cookie、桌面模式、页面缩放、无图模式、安全浏览、界面动画开关、启动自动检查更新 |
 | 数据清理 | 一键清除 Cookie、WebStorage、表单数据、HTTP 认证、缓存、历史与标签缓存；菜单可清除当前站点数据 |
@@ -55,11 +55,21 @@
 
 - **多通道容错检查**：依次尝试 GitHub Releases `latest` API → Releases 列表 API → 公开 `releases.atom` 订阅源 + tag 详情；当 API 被限流或不可达时，Atom 通道可直接由稳定标签构造本项目公开资产地址并用 `HEAD` 确认存在，避免单一通道故障阻断更新。
 - **Linux 内核风格版本号**：`v<主版本>.<次版本>[.<补丁>]`，补丁位为 0 时省略（如 `v1.0`、`v1.1`、`v1.3.2`）；候选版本 `v1.2-rc1` 等永不会触发更新提示；草稿与预发布同样跳过。
-- **应用内下载窗口**：更新包不再依赖系统 `DownloadManager`，由 `UpdateDownloader` 直接通过 HTTPS 下载并弹出实时进度窗口，支持断点续传、取消、网络波动自动重试与失败一键重试。网页下载仍使用系统 `DownloadManager`。
+- **应用内下载窗口**：更新包与网页下载均不再依赖系统 `DownloadManager`，由 `UpdateDownloader` / `DownloadEngine` 直接通过 HTTPS 下载并弹出液态玻璃实时进度窗口，支持断点续传、取消、网络波动自动重试与失败一键重试。
 - **三重完整性校验**：Release `.sha256` 附件或说明中的 SHA-256 比对 + APK 全条目 ZIP CRC 校验 + 包名与同签名证书校验。损坏或不匹配的文件自动删除并可重试；哈希来源冲突时保守降级为 ZIP CRC + 签名校验，不阻断正版更新。
 - **幂等更新状态机**：同一版本已校验通过的缓存 APK 再次点击**直接安装**，绝不重复下载；下载中重复点击复用同一个进度窗口；状态持久化，进程重启后可恢复待安装状态，被强杀的半成品状态会被安全清理。
 - **安装权限引导**：缺少“安装未知应用”权限时打开系统设置，返回后自动继续安装；经 `FileProvider` 拉起系统安装器。
 - **严格信任边界**：APK 与 `.sha256` 仅接受 `https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/<tag>/qingzhou-browser-<tag>.apk` 形式的本项目 Release 资产，拒绝查询参数、路径穿越、外部域名与明文 HTTP。
+
+### 1.3.6 液态玻璃 UI、通用下载与全设备适配
+
+| 能力 | 说明 |
+| --- | --- |
+| 本地自绘液态玻璃 | `GlassPainter` 以 Canvas 绘制多层半透明折射、顶部高光、底部反射、双层描边与随按压移动的镜面光斑；实现 `GlassIconButton`、`GlassButton`、`GlassSwitch`、`GlassProgress`、`GlassCard`、`GlassToolbar`、`GlassTabBar`、`GlassInputBar`，替换全部 Material 按钮、开关、工具栏、卡片、标签栏与系统进度条 |
+| 深浅色玻璃色板 | 新增缺失的 `values-night/colors.xml` 与夜间渐变画布，修复深色模式自定义颜色不切换的问题；移除 Material 动态取色以统一 iOS 色板 |
+| 应用内通用下载 | 新增 `core:download` 模块：`DownloadEngine` + SQLite `DownloadStore` + `DownloadRules` 纯安全规则，支持断点续传、有界重试、暂停/继续/取消/重试、同 URL 任务复用、Content-Disposition 文件名解析、路径穿越防护、完成通知与 FileProvider 打开/分享 |
+| 异形设备适配 | `DeviceProfile` / `AdaptiveWindow` 运行时计算窗口尺寸、圆屏安全区、字体缩放钳制、超宽内容居中、矮屏压缩；新增 `values-sw240dp`、`values-sw1200dp`、`values-h360dp`、`values-h480dp`、`values-w840dp`、`values-round` 等限定符 |
+| 交互与显示修复 | 自绘按钮改为抬起触发并支持长按；修复玻璃标签栏选中文字对比度、进度弹窗窄屏宽度、分段控件滑动动画与开关弹簧回弹 |
 
 ### 1.3.0 Kotlin 多模块与体验增强
 
@@ -89,17 +99,25 @@
 
 ### 多端自适应
 
-| 断点 / 形态 | 布局资源 | 导航方式 | 说明 |
-| --- | --- | --- | --- |
-| 手机 / 默认（`< 600dp`） | `layout/` | 底部 5 键导航 | 顶栏地址区 + 网页区 + 底栏（后退/前进/主页/标签/书签历史） |
-| 折叠屏 / 小屏平板（`sw600dp`） | `layout-sw600dp/` | 左侧导航轨（80dp） | 导航轨含设置入口，侧边栏从右侧平滑滑入 |
-| 平板 / 宽屏（`sw900dp`） | `layout-sw900dp/` | 导航轨 + 可收起三栏 | 导航轨 + 阅读区 + 侧栏（书签与最近访问），侧栏可一键收起 |
-| 手表（`UI_MODE_TYPE_WATCH` 或最小宽度 `< 280dp`） | `*_watch.xml` + `item_library_watch.xml` | 极简 4 键底栏 | 点击标题打开地址输入；书签/历史/下载与设置均有独立紧凑布局 |
+`DeviceProfileEngine` 以窗口 `widthDp / heightDp / smallestWidthDp / fontScale / isRound` 计算设备类别与布局模式，所有输出均钳制到安全范围，确保任意尺寸下网页视口高度大于 0、触控目标不小于 34dp、字号不溢出。
+
+| 设备类别 | 判定条件示例 | 布局策略 |
+| --- | --- | --- |
+| `WATCH` | 圆屏 / `sw < 240dp` | 极简 4 键底栏、圆屏安全边距、隐藏地址栏 |
+| `ULTRA_COMPACT` | `sw < 320dp` 或边长 `< 300dp` | 单列紧凑模式，压缩顶栏与底栏 |
+| `SQUARE` | 宽高比 0.85–1.18 | 方形屏按宽度自动切换单列或导航轨 |
+| `ULTRA_SHORT` | 高度 `<= 430dp` 且宽度 `>= 600dp` | 横屏矮窗口隐藏底栏、改用左侧导航轨 |
+| `FOLDABLE_COVER` | 折叠外屏 `680–900dp` | 左侧导航轨，避免底栏遮挡网页 |
+| `COMPACT_PHONE` / `PHONE` | 常规手机与超长全面屏 | 底部 5 键导航、胶囊地址栏 |
+| `TABLET` | `sw >= 600dp` 或宽屏 `>= 840dp` | 左侧导航轨 + 可收起侧栏 |
+| `DESKTOP_WIDE` | `sw >= 900dp` 或宽度 `>= 1500dp` | 导航轨 + 侧栏 + 内容居中宽度上限 |
+
+资源层面叠加 `layout/`、`layout-sw600dp/`、`layout-sw900dp/`、`*_watch.xml` 与 `values-sw240dp`、`values-sw600dp`、`values-sw900dp`、`values-sw1200dp`、`values-h360dp`、`values-h480dp`、`values-w840dp`、`values-round`、`values-night` 限定符。
 
 补充说明：
-- 系统栏通过 `WindowCompat.setDecorFitsSystemWindows(false)` + `WindowInsetsCompat` 处理，适配刘海/挖孔屏与手势导航，并随深浅色切换状态栏图标。
-- 使用 Material 3 DayNight 主题；支持“跟随系统 / 浅色 / 深色”手动切换，切换后本地起始页即时刷新；Android 12+ 自动启用动态取色（DynamicColors），窗口背景跟随 `?attr/colorSurface`。
-- 字号、触控尺寸、边距通过 `values` / `values-sw600dp` / `values-sw900dp` 的 `dimens.xml` 分级放大，最小文字字号 11sp。
+- 窗口通过 `WindowCompat.setDecorFitsSystemWindows(false)` + `WindowInsetsCompat` 处理，适配刘海/挖孔屏、手势导航与圆屏安全区，状态栏图标随深浅色切换。
+- 使用 Material 3 DayNight 作为主题属性载体，但可见控件全部为自绘液态玻璃视图；支持“跟随系统 / 浅色 / 深色”切换，窗口背景为 iOS 风格渐变画布。
+- 最小文字字号 11sp；所有玻璃控件遵守用户动画开关与系统动画时长缩放。
 
 ### 安全与隐私
 
@@ -123,9 +141,9 @@
 | 语言 | Kotlin 2.0.21（JVM 目标 Java 17） |
 | 最低系统 | Android 8.0（API 26） |
 | 目标 / 编译 SDK | API 35 |
-| UI | XML View + AppCompat 1.7.0 + Material 1.12.0 + RecyclerView 1.3.2 + DynamicAnimation |
+| UI | XML View + 本地自绘 `core:design` 液态玻璃控件 + AppCompat 1.7.0 + RecyclerView 1.3.2 + DynamicAnimation |
 | WebView 扩展 | androidx.webkit 1.12.1 |
-| 持久化 | `SharedPreferences` + `SQLiteOpenHelper` + `DownloadManager`（仅网页下载） |
+| 持久化 | `SharedPreferences` + `SQLiteOpenHelper`（书签/历史/阅读列表/下载任务） |
 | 应用内更新 | `HttpURLConnection` + `UpdatePolicy` 状态机 + `FileProvider` |
 | 构建 | Gradle Wrapper 8.9 + Android Gradle Plugin 8.7.3 |
 | 测试 | JUnit 4.13.2（纯 JVM 单元测试） |
@@ -149,15 +167,27 @@ qingzhou-browser/
 │   │   ├── LibraryBackup.kt                 # 资料库 JSON 备份解析与生成
 │   │   ├── KeyboardShortcuts.kt             # 桌面/平板快捷键映射
 │   │   ├── PrivacyStats.kt                  # 本地追踪域名统计
+│   │   ├── DeviceProfile.kt                 # 极端设备分类与安全布局参数纯规则
 │   │   └── model/                           # Bookmark / HistoryItem / LibraryItem
 │   ├── data/                                # 本地持久化
 │   │   ├── Prefs.kt                         # SharedPreferences 与更新状态持久化
 │   │   ├── BrowserDatabase.kt               # bookmarks / history / reading_list SQLite
 │   │   └── LibraryBackupIO.kt               # 资料库备份文件读写
-│   ├── design/                              # 共享资源、主题与动画
+│   ├── design/                              # 液态玻璃设计系统、主题、动画与适配
+│   │   ├── GlassPainter.kt                  # 液态玻璃 Canvas 绘制核心
+│   │   ├── GlassIconButton.kt / GlassButton.kt / GlassSwitch.kt
+│   │   ├── GlassProgress.kt / GlassCard.kt / GlassToolbar.kt
+│   │   ├── GlassTabBar.kt / GlassInputBar.kt
+│   │   ├── AdaptiveWindow.kt                # 运行时窗口适配、Insets 与圆屏安全区
 │   │   ├── UiUtils.kt                       # Edge-to-Edge、主题模式、手表判断、格式化
 │   │   ├── MotionUtils.kt                   # 统一动画层
-│   │   └── src/main/res/                    # drawable / mipmap / values / xml/file_paths.xml
+│   │   └── src/main/res/                    # attrs / drawable / 13 组 values 限定符 / file_paths.xml
+│   ├── download/                            # 应用内通用下载引擎
+│   │   ├── DownloadEngine.kt                # HTTPS 下载、断点续传、重试、暂停/取消、URL 复用
+│   │   ├── DownloadStore.kt                 # SQLite 下载任务持久化
+│   │   ├── DownloadRules.kt                 # URL 白名单、文件名清洗、Content-Disposition、Range 判定
+│   │   ├── DownloadTask.kt                  # 任务模型与状态
+│   │   └── DownloadNotifications.kt         # 进度/完成/失败通知与打开/分享 Intent
 │   ├── navigation/                          # 功能模块导航契约
 │   │   └── NavContracts.kt                  # NavContracts / FeatureIntentProvider / Navigator
 │   └── update/                              # 应用内更新链路
@@ -257,14 +287,16 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 | 检查项 | 结果 |
 | --- | --- |
-| `test` | **24 个测试套件、126 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
+| `test` | **28 个测试套件、154 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
 | `lint` | **0 Error** |
-| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.3.2`（`versionCode 6`） |
+| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.3.6`（`versionCode 7`） |
 | 更新链路实测 | 已实测 `latest` API、Releases 列表 API、公开 Atom Feed 与 Release APK 的 HEAD 可达性 |
 
 单元测试覆盖：
 
 - `core:common`：`UrlUtilsTest`、`UrlSafetyTest`、`SearchEngineTest`、`TabStoreTest`、`HomePageTest`、`ReaderModeTest`、`LibraryBackupTest`、`KeyboardShortcutsTest`、`PrivacyStatsTest`，覆盖 URL 规范化、协议白名单、追踪域名与本地主机判断、搜索引擎、标签序列化、无脚本 HTML 与转义、备份解析、快捷键与隐私统计。
+- `core:download`：`DownloadRulesTest`，覆盖 URL 协议白名单、路径穿越清洗、RFC 5987 文件名解析、重名去重与 Range 续传判定。
+- `core:common` 额外包含 `DeviceProfileTest`，覆盖手表、方形、超矮横屏、折叠屏、超宽桌面、超大字体与超长屏等极端窗口。
 - `core:update`：`UpdateCheckerTest`、`UpdatePolicyTest`、`ApkSignatureTest`，覆盖 Linux 风格版本比较、草稿/预发布过滤、JSON 数组与 Atom 标签解析、API 限流时的公开资产构造、SHA-256 清单与冲突检测、缓存复用、退避策略、签名指纹与篡改检测。
 
 **验证边界**：当前构建环境为无图形界面的 Linux 容器，未连接 Android 真机或模拟器，因此上述结果来自编译、JVM 单元测试、Android Lint 与 `apksigner` 校验，尚未进行真机交互与多设备界面实测。
@@ -278,7 +310,7 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 - 阅读器模式基于本地正文提取，对复杂动态页面可能无法生成阅读视图。
 - 自动更新依赖 GitHub Releases 网络可达，且安装时需允许“安装未知应用”；若某次 Release 缺少 `.sha256` 附件，仍会以 ZIP CRC、包名与同签名证书校验，但无法进行 SHA-256 比对。
 - 从 v1.0 / v1.2 等 **Debug 签名版**升级到 v1.2.1 及之后的 **正式签名版**时，Android 不允许跨签名覆盖安装，需先卸载旧版一次；此后同一 `si-yang-me` 密钥签名的版本可正常自动更新。
-- 下载记录仅保留最近 100 条 ID；历史仅保留最近 1000 条；发布版未启用代码混淆。
+- 从 v1.3.2 及更早版本升级时，旧系统 `DownloadManager` 中的下载记录不会自动迁移到应用内下载表，但原文件仍保留在设备下载目录中；历史仅保留最近 1000 条；发布版未启用代码混淆。
 - 手表界面以 Wear 独立应用方式声明（`com.google.android.wearable.standalone=true`），但仍使用完整 APK 内置的 WebView，实际体验取决于手表设备的 WebView 支持情况。
 - 已发布的 Git 标签与 Release 附件保持不可变；`main` 分支可能包含标签之后的文档与源码补丁。
 
@@ -286,8 +318,8 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 ## 资料来源
 
-- `gradle.properties:8-9`：版本真源 `qzVersionName=1.3.2`、`qzVersionCode=6`
-- `settings.gradle:19-28`：9 个 Gradle 模块清单
+- `gradle.properties:8-9`：版本真源 `qzVersionName=1.3.6`、`qzVersionCode=7`
+- `settings.gradle`：10 个 Gradle 模块清单
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateChecker.kt:23-190`：多通道更新检查、Atom 备用通道与资产信任规则
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateDownloader.kt:15-137`：应用内下载、断点续传与完整性校验
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateController.kt:12-89`：幂等更新状态机

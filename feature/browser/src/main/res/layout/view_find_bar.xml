@@ -50,31 +50,28 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="12sp" />
 
-    <ImageButton
+    <com.siyang.qingzhou.core.design.GlassIconButton
         android:id="@+id/find_prev"
         android:layout_width="40dp"
         android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/action_previous"
         android:padding="9dp"
         android:src="@drawable/ic_back"
         app:tint="?attr/colorOnSurfaceVariant" />
 
-    <ImageButton
+    <com.siyang.qingzhou.core.design.GlassIconButton
         android:id="@+id/find_next"
         android:layout_width="40dp"
         android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/action_next"
         android:padding="9dp"
         android:src="@drawable/ic_forward"
         app:tint="?attr/colorOnSurfaceVariant" />
 
-    <ImageButton
+    <com.siyang.qingzhou.core.design.GlassIconButton
         android:id="@+id/find_close"
         android:layout_width="40dp"
         android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/action_close"
         android:padding="10dp"
         android:src="@drawable/ic_close"

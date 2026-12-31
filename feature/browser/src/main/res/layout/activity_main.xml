@@ -33,16 +33,14 @@
             android:textColor="#FFFFFFFF"
             android:textSize="13sp" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.siyang.qingzhou.core.design.GlassButton
             android:id="@+id/btn_exit_incognito"
-            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:minWidth="0dp"
             android:minHeight="34dp"
             android:text="@string/incognito_exit"
-            android:textColor="#FFFFFFFF"
-            app:rippleColor="#33FFFFFF" />
+            android:textColor="#FFFFFFFF" />
     </LinearLayout>
 
     <LinearLayout
@@ -62,12 +60,11 @@
             android:paddingEnd="6dp"
             android:paddingBottom="6dp">
 
-            <LinearLayout
+            <com.siyang.qingzhou.core.design.GlassInputBar
                 android:id="@+id/address_pill"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_address_bar"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -104,7 +101,7 @@
                     android:textColorHint="?attr/colorOnSurfaceVariant"
                     android:textSize="15sp" />
 
-                <ImageButton
+                <com.siyang.qingzhou.core.design.GlassIconButton
                     android:id="@+id/btn_refresh"
                     style="@style/Widget.Qingzhou.TopButton"
                     android:layout_width="36dp"
@@ -112,16 +109,16 @@
                     android:contentDescription="@string/action_refresh"
                     android:padding="8dp"
                     android:src="@drawable/ic_refresh" />
-            </LinearLayout>
+            </com.siyang.qingzhou.core.design.GlassInputBar>
 
-            <ImageButton
+            <com.siyang.qingzhou.core.design.GlassIconButton
                 android:id="@+id/btn_star"
                 style="@style/Widget.Qingzhou.TopButton"
                 android:layout_marginStart="2dp"
                 android:contentDescription="@string/bookmark_add"
                 android:src="@drawable/ic_star" />
 
-            <ImageButton
+            <com.siyang.qingzhou.core.design.GlassIconButton
                 android:id="@+id/btn_more"
                 style="@style/Widget.Qingzhou.TopButton"
                 android:contentDescription="@string/action_more"
@@ -130,15 +127,12 @@
 
         <View style="@style/Widget.Qingzhou.Separator" />
 
-        <ProgressBar
+        <com.siyang.qingzhou.core.design.GlassProgress
             android:id="@+id/progress_bar"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="3dp"
-            android:indeterminate="false"
             android:max="100"
-            android:progressBackgroundTint="@android:color/transparent"
-            android:progressTint="?attr/colorPrimary"
             android:visibility="invisible" />
     </LinearLayout>
 
@@ -173,51 +167,43 @@
         android:paddingStart="4dp"
         android:paddingEnd="4dp">
 
-        <ImageButton
+        <com.siyang.qingzhou.core.design.GlassIconButton
             android:id="@+id/btn_back"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_back"
             android:padding="13dp"
-            android:scaleType="fitCenter"
             android:src="@drawable/ic_back"
             app:tint="?attr/colorPrimary" />
 
-        <ImageButton
+        <com.siyang.qingzhou.core.design.GlassIconButton
             android:id="@+id/btn_forward"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_forward"
             android:padding="13dp"
-            android:scaleType="fitCenter"
             android:src="@drawable/ic_forward"
             app:tint="?attr/colorPrimary" />
 
-        <ImageButton
+        <com.siyang.qingzhou.core.design.GlassIconButton
             android:id="@+id/btn_home"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_home"
             android:padding="13dp"
-            android:scaleType="fitCenter"
             android:src="@drawable/ic_home"
             app:tint="?attr/colorOnSurfaceVariant" />
 
-        <ImageButton
+        <com.siyang.qingzhou.core.design.GlassIconButton
             android:id="@+id/btn_library"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_library"
             android:padding="13dp"
-            android:scaleType="fitCenter"
             android:src="@drawable/ic_bookmark"
             app:tint="?attr/colorOnSurfaceVariant" />
 
@@ -226,14 +212,12 @@
             android:layout_height="match_parent"
             android:layout_weight="1">
 
-            <ImageButton
+            <com.siyang.qingzhou.core.design.GlassIconButton
                 android:id="@+id/btn_tabs"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/action_tabs"
                 android:padding="13dp"
-                android:scaleType="fitCenter"
                 android:src="@drawable/ic_tabs"
                 app:tint="?attr/colorOnSurfaceVariant" />
 

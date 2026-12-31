@@ -16,11 +16,10 @@
         android:paddingEnd="8dp"
         android:paddingBottom="2dp">
 
-        <ImageButton
+        <com.siyang.qingzhou.core.design.GlassIconButton
             android:id="@+id/watch_back"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_back"
             android:padding="10dp"
             android:src="@drawable/ic_back"
@@ -65,14 +64,10 @@
                 android:text="@string/settings_section_general"
                 android:textSize="11sp" />
 
-            <com.google.android.material.card.MaterialCardView
+            <com.siyang.qingzhou.core.design.GlassCard
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:layout_marginBottom="4dp">
 
                 <LinearLayout
                     android:id="@+id/row_search_engine"
@@ -117,16 +112,12 @@
                         android:src="@drawable/ic_chevron_right"
                         app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </com.siyang.qingzhou.core.design.GlassCard>
 
-            <com.google.android.material.card.MaterialCardView
+            <com.siyang.qingzhou.core.design.GlassCard
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:layout_marginBottom="4dp">
 
                 <LinearLayout
                     android:id="@+id/row_theme"
@@ -171,7 +162,7 @@
                         android:src="@drawable/ic_chevron_right"
                         app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </com.siyang.qingzhou.core.design.GlassCard>
 
             <TextView
                 style="@style/Widget.Qingzhou.SectionHeader"
@@ -183,14 +174,10 @@
                 android:text="@string/settings_section_privacy"
                 android:textSize="11sp" />
 
-            <com.google.android.material.card.MaterialCardView
+            <com.siyang.qingzhou.core.design.GlassCard
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:layout_marginBottom="4dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -219,7 +206,7 @@
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
+                        <com.siyang.qingzhou.core.design.GlassSwitch
                             android:id="@+id/switch_history"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -250,7 +237,7 @@
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
+                        <com.siyang.qingzhou.core.design.GlassSwitch
                             android:id="@+id/switch_cookies"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -281,7 +268,7 @@
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
+                        <com.siyang.qingzhou.core.design.GlassSwitch
                             android:id="@+id/switch_safe_browsing"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -290,7 +277,7 @@
                             android:scaleY="0.8" />
                     </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </com.siyang.qingzhou.core.design.GlassCard>
 
             <TextView
                 style="@style/Widget.Qingzhou.SectionHeader"
@@ -302,14 +289,10 @@
                 android:text="@string/settings_section_browsing"
                 android:textSize="11sp" />
 
-            <com.google.android.material.card.MaterialCardView
+            <com.siyang.qingzhou.core.design.GlassCard
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:layout_marginBottom="4dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -338,7 +321,7 @@
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
+                        <com.siyang.qingzhou.core.design.GlassSwitch
                             android:id="@+id/switch_desktop"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -369,7 +352,7 @@
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
+                        <com.siyang.qingzhou.core.design.GlassSwitch
                             android:id="@+id/switch_zoom"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -400,7 +383,7 @@
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
+                        <com.siyang.qingzhou.core.design.GlassSwitch
                             android:id="@+id/switch_images"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -409,7 +392,7 @@
                             android:scaleY="0.8" />
                     </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </com.siyang.qingzhou.core.design.GlassCard>
 
             <TextView
                 style="@style/Widget.Qingzhou.SectionHeader"
@@ -421,14 +404,10 @@
                 android:text="@string/settings_section_updates"
                 android:textSize="11sp" />
 
-            <com.google.android.material.card.MaterialCardView
+            <com.siyang.qingzhou.core.design.GlassCard
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:layout_marginBottom="4dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -457,7 +436,7 @@
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
+                        <com.siyang.qingzhou.core.design.GlassSwitch
                             android:id="@+id/switch_auto_update"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -510,7 +489,7 @@
                             app:tint="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </com.siyang.qingzhou.core.design.GlassCard>
 
             <TextView
                 style="@style/Widget.Qingzhou.SectionHeader"
@@ -522,14 +501,10 @@
                 android:text="@string/settings_section_data"
                 android:textSize="11sp" />
 
-            <com.google.android.material.card.MaterialCardView
+            <com.siyang.qingzhou.core.design.GlassCard
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:layout_marginBottom="4dp">
 
                 <LinearLayout
                     android:id="@+id/row_clear_data"
@@ -577,15 +552,11 @@
                             android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </com.siyang.qingzhou.core.design.GlassCard>
 
-            <com.google.android.material.card.MaterialCardView
+            <com.siyang.qingzhou.core.design.GlassCard
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:layout_height="wrap_content">
 
                 <LinearLayout
                     android:id="@+id/row_about"
@@ -630,7 +601,7 @@
                         android:src="@drawable/ic_chevron_right"
                         app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </com.siyang.qingzhou.core.design.GlassCard>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

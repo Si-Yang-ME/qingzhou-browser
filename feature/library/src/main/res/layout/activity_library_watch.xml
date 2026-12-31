@@ -16,11 +16,10 @@
         android:paddingEnd="8dp"
         android:paddingBottom="2dp">
 
-        <ImageButton
+        <com.siyang.qingzhou.core.design.GlassIconButton
             android:id="@+id/watch_back"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_back"
             android:padding="10dp"
             android:src="@drawable/ic_back"
@@ -38,21 +37,11 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <com.google.android.material.tabs.TabLayout
+    <com.siyang.qingzhou.core.design.GlassTabBar
         android:id="@+id/tab_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
-        app:tabGravity="fill"
-        app:tabIndicatorColor="?attr/colorPrimary"
-        app:tabIndicatorFullWidth="false"
-        app:tabMode="fixed"
-        app:tabPaddingEnd="2dp"
-        app:tabPaddingStart="2dp"
-        app:tabRippleColor="?attr/colorPrimaryContainer"
-        app:tabSelectedTextColor="?attr/colorOnSurface"
-        app:tabTextColor="?attr/colorOnSurfaceVariant"
-        app:tabTextAppearance="@style/TextAppearance.Qingzhou.WatchTab"
         xmlns:app="http://schemas.android.com/apk/res-auto" />
 
     <FrameLayout

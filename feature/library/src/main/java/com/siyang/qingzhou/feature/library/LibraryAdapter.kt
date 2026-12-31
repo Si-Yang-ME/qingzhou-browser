@@ -4,12 +4,12 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.siyang.qingzhou.core.common.model.LibraryItem
+import com.siyang.qingzhou.core.design.GlassIconButton
 
 /** RecyclerView adapter for the library screen (bookmarks, history, downloads, reading list). */
 internal class LibraryAdapter(
@@ -92,6 +92,6 @@ internal class LibraryAdapter(
         val icon: ImageView = itemView.findViewById(R.id.item_icon)
         val title: TextView = itemView.findViewById(R.id.item_title)
         val subtitle: TextView = itemView.findViewById(R.id.item_subtitle)
-        val more: ImageButton = itemView.findViewById(R.id.item_more)
+        val more: GlassIconButton = itemView.findViewById(R.id.item_more)
     }
 }

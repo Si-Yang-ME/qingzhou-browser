@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="bottom_nav_height">44dp</dimen>
+    <dimen name="address_bar_height">38dp</dimen>
+    <dimen name="top_bar_padding_v">3dp</dimen>
+    <dimen name="card_margin">3dp</dimen>
+</resources>

@@ -242,6 +242,12 @@ object MotionUtils {
         sy.start()
     }
 
+    /** Liquid Glass progress bar already owns its own smooth interpolation. */
+    @JvmStatic
+    fun animateProgress(bar: GlassProgress?, progress: Int) {
+        bar?.setProgress(progress)
+    }
+
     /** Interpolates the thin loading bar instead of jumping between discrete values. */
     @JvmStatic
     fun animateProgress(bar: ProgressBar?, progress: Int) {

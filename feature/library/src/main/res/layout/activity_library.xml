@@ -6,16 +6,13 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.MaterialToolbar
+    <com.siyang.qingzhou.core.design.GlassToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/qz_bar_bg"
         android:minHeight="52dp"
-        app:navigationContentDescription="@string/action_back"
-        app:navigationIcon="@drawable/ic_back"
-        app:navigationIconTint="?attr/colorPrimary"
-        app:title="" />
+        app:gztTitle="" />
 
     <TextView
         style="@style/Widget.Qingzhou.LargeTitle"
@@ -68,9 +65,8 @@
                 android:textSize="15sp" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
+        <com.siyang.qingzhou.core.design.GlassButton
             android:id="@+id/btn_clear_history"
-            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:minWidth="0dp"
@@ -78,19 +74,11 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <com.google.android.material.tabs.TabLayout
+    <com.siyang.qingzhou.core.design.GlassTabBar
         android:id="@+id/tab_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/qz_bar_bg"
-        app:tabGravity="fill"
-        app:tabIndicatorColor="?attr/colorPrimary"
-        app:tabIndicatorFullWidth="false"
-        app:tabIndicatorHeight="2.5dp"
-        app:tabMode="fixed"
-        app:tabRippleColor="?attr/colorPrimaryContainer"
-        app:tabSelectedTextColor="?attr/colorPrimary"
-        app:tabTextColor="?attr/colorOnSurfaceVariant" />
+        android:background="@color/qz_bar_bg" />
 
     <View style="@style/Widget.Qingzhou.Separator" />
 

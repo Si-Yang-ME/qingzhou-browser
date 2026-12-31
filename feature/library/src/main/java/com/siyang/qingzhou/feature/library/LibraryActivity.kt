@@ -1,18 +1,11 @@
 package com.siyang.qingzhou.feature.library
 
 import android.app.Activity
-import android.app.DownloadManager
 import android.content.ActivityNotFoundException
-import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.database.Cursor
-import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -23,20 +16,23 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.tabs.TabLayout
 import com.siyang.qingzhou.core.common.UrlUtils
 import com.siyang.qingzhou.core.common.model.Bookmark
 import com.siyang.qingzhou.core.common.model.HistoryItem
 import com.siyang.qingzhou.core.common.model.LibraryItem
 import com.siyang.qingzhou.core.data.BrowserDatabase
 import com.siyang.qingzhou.core.data.Prefs
+import com.siyang.qingzhou.core.design.GlassButton
+import com.siyang.qingzhou.core.design.GlassTabBar
+import com.siyang.qingzhou.core.design.GlassToolbar
+import com.siyang.qingzhou.core.design.AdaptiveWindow
 import com.siyang.qingzhou.core.design.MotionUtils
+import com.siyang.qingzhou.core.download.DownloadEngine
+import com.siyang.qingzhou.core.download.DownloadState
+import com.siyang.qingzhou.core.download.DownloadTask
 import com.siyang.qingzhou.core.design.UiUtils
 import java.util.Locale
 
@@ -45,21 +41,24 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
 
     private lateinit var prefs: Prefs
     private lateinit var database: BrowserDatabase
-    private var downloadManager: DownloadManager? = null
+    private lateinit var downloadEngine: DownloadEngine
     private lateinit var adapter: LibraryAdapter
     private var recycler: RecyclerView? = null
     private var emptyState: View? = null
     private var emptyIcon: ImageView? = null
     private var emptyTitle: TextView? = null
     private var emptyDesc: TextView? = null
-    private var clearHistoryButton: MaterialButton? = null
+    private var clearHistoryButton: GlassButton? = null
     private var currentTab = TAB_BOOKMARKS
     private var query = ""
-    private var receiverRegistered = false
+    
 
-    private val downloadReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
+    private val downloadListener = DownloadEngine.Listener { task ->
+        runOnUiThread {
             if (TAB_DOWNLOADS == currentTab) loadData()
+            if (task.state == DownloadState.COMPLETED) {
+                Toast.makeText(this, getString(R.string.toast_download_complete, task.fileName), Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -67,13 +66,17 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
         super.onCreate(savedInstanceState)
         val watch = UiUtils.isWatch(this)
         setContentView(if (watch) R.layout.activity_library_watch else R.layout.activity_library)
-        UiUtils.applyEdgeToEdge(this, findViewById(R.id.root))
+        AdaptiveWindow.apply(this, findViewById(R.id.root))
+        val p = AdaptiveWindow.profileOf(this)
+        AdaptiveWindow.constrainContentWidth(findViewById(R.id.recycler), p)
+        AdaptiveWindow.constrainContentWidth(findViewById(R.id.tab_layout), p)
 
         prefs = Prefs(this)
         database = BrowserDatabase.getInstance(this)
-        downloadManager = getSystemService(DOWNLOAD_SERVICE) as? DownloadManager
+        downloadEngine = DownloadEngine.get(this)
+        downloadEngine.addListener(downloadListener)
 
-        findViewById<MaterialToolbar>(R.id.toolbar)?.setNavigationOnClickListener { finish() }
+        findViewById<GlassToolbar>(R.id.toolbar)?.setNavigationOnClickListener { finish() }
         findViewById<View>(R.id.watch_back)?.setOnClickListener { finish() }
 
         recycler = findViewById(R.id.recycler)
@@ -105,24 +108,25 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
         })
         clearHistoryButton?.setOnClickListener { confirmClearHistory() }
 
-        val tabLayout = findViewById<TabLayout>(R.id.tab_layout)
-        tabLayout.addTab(tabLayout.newTab().setText(R.string.tab_bookmarks))
-        tabLayout.addTab(tabLayout.newTab().setText(R.string.tab_history))
-        tabLayout.addTab(tabLayout.newTab().setText(R.string.tab_downloads))
-        tabLayout.addTab(tabLayout.newTab().setText(R.string.tab_read_later))
-        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                currentTab = tabKey(tab.position)
-                clearHistoryButton?.visibility =
-                    if (TAB_HISTORY == currentTab) View.VISIBLE else View.GONE
-                loadData()
-                MotionUtils.animateList(recycler)
-            }
-            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
-            override fun onTabReselected(tab: TabLayout.Tab) {
-                recycler?.scrollToPosition(0)
-            }
-        })
+        val tabBar = findViewById<GlassTabBar>(R.id.tab_layout)
+        tabBar?.apply {
+            addTab(R.string.tab_bookmarks)
+            addTab(R.string.tab_history)
+            addTab(R.string.tab_downloads)
+            addTab(R.string.tab_read_later)
+            setOnTabSelectedListener(object : GlassTabBar.OnTabSelectedListener {
+                override fun onTabSelected(position: Int) {
+                    currentTab = tabKey(position)
+                    clearHistoryButton?.visibility =
+                        if (TAB_HISTORY == currentTab) View.VISIBLE else View.GONE
+                    loadData()
+                    MotionUtils.animateList(recycler)
+                }
+                override fun onTabReselected(position: Int) {
+                    recycler?.scrollToPosition(0)
+                }
+            })
+        }
 
         val initial = when (intent.getStringExtra(EXTRA_TAB)) {
             TAB_HISTORY -> 1
@@ -132,29 +136,18 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
         }
         currentTab = tabKey(initial)
         clearHistoryButton?.visibility = if (TAB_HISTORY == currentTab) View.VISIBLE else View.GONE
-        tabLayout.getTabAt(initial)?.select()
+        tabBar?.setSelectedTabPosition(initial)
         loadData()
     }
 
     override fun onResume() {
         super.onResume()
-        if (!receiverRegistered) {
-            ContextCompat.registerReceiver(
-                this, downloadReceiver,
-                IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-            receiverRegistered = true
-        }
-        loadData()
+loadData()
     }
 
     override fun onPause() {
         super.onPause()
-        if (receiverRegistered) {
-            unregisterReceiver(downloadReceiver)
-            receiverRegistered = false
-        }
+downloadEngine.removeListener(downloadListener)
     }
 
     private fun tabKey(position: Int): String = when (position) {
@@ -235,54 +228,27 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
         }
 
     private fun buildDownloadItems(): List<LibraryItem> {
-        val ids = prefs.downloadIds()
-        val manager = downloadManager ?: return emptyList()
-        if (ids.isEmpty()) return emptyList()
-        val items = mutableListOf<LibraryItem>()
-        try {
-            manager.query(DownloadManager.Query().setFilterById(*ids.toLongArray())).use { cursor: Cursor? ->
-                if (cursor == null) return emptyList()
-                val idCol = cursor.getColumnIndex(DownloadManager.COLUMN_ID)
-                val titleCol = cursor.getColumnIndex(DownloadManager.COLUMN_TITLE)
-                val statusCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
-                val totalCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-                val soFarCol = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
-                val mimeCol = cursor.getColumnIndex(DownloadManager.COLUMN_MEDIA_TYPE)
-                val timeCol = cursor.getColumnIndex(DownloadManager.COLUMN_LAST_MODIFIED_TIMESTAMP)
-                val uriCol = cursor.getColumnIndex(DownloadManager.COLUMN_URI)
-                while (cursor.moveToNext()) {
-                    val id = if (idCol >= 0) cursor.getLong(idCol) else -1L
-                    var title = if (titleCol >= 0) cursor.getString(titleCol) else null
-                    if (title.isNullOrBlank()) title = getString(R.string.download_untitled)
-                    val status = if (statusCol >= 0) cursor.getInt(statusCol) else -1
-                    val total = if (totalCol >= 0) cursor.getLong(totalCol) else -1L
-                    val soFar = if (soFarCol >= 0) cursor.getLong(soFarCol) else 0L
-                    val mime = if (mimeCol >= 0) cursor.getString(mimeCol).orEmpty() else ""
-                    val sourceUrl = if (uriCol >= 0) cursor.getString(uriCol).orEmpty() else ""
-                    val subtitle = StringBuilder(statusLabel(status))
-                    if (status == DownloadManager.STATUS_RUNNING && total > 0) {
-                        subtitle.append(" · ").append((soFar * 100 / total).coerceAtMost(100)).append("%")
-                    }
-                    subtitle.append(" · ").append(UiUtils.formatBytes(if (total > 0) total else -1))
-                    val time = if (timeCol >= 0) cursor.getLong(timeCol) else 0L
-                    if (time > 0) subtitle.append(" · ").append(UiUtils.formatTime(time))
-                    items.add(LibraryItem.download(id, title!!, subtitle.toString(), mime, status)
-                        .copy(url = sourceUrl))
-                }
+        return downloadEngine.all().map { task ->
+            val subtitle = StringBuilder(statusLabel(task.state))
+            if (task.state == DownloadState.DOWNLOADING && task.progressPercent >= 0) {
+                subtitle.append(" · ").append(task.progressPercent).append("%")
             }
-        } catch (_: RuntimeException) {
-            return emptyList()
+            subtitle.append(" · ").append(
+                UiUtils.formatBytes(if (task.totalBytes > 0) task.totalBytes else task.downloadedBytes)
+            )
+            if (task.createdAt > 0) subtitle.append(" · ").append(UiUtils.formatTime(task.createdAt))
+            LibraryItem.download(task.id, task.fileName, subtitle.toString(), task.mimeType, task.legacyStatus)
+                .copy(url = task.url)
         }
-        return items.sortedByDescending { it.id }
     }
 
-    private fun statusLabel(status: Int): String = when (status) {
-        DownloadManager.STATUS_PENDING -> getString(R.string.download_status_pending)
-        DownloadManager.STATUS_RUNNING -> getString(R.string.download_status_running)
-        DownloadManager.STATUS_PAUSED -> getString(R.string.download_status_paused)
-        DownloadManager.STATUS_SUCCESSFUL -> getString(R.string.download_status_successful)
-        DownloadManager.STATUS_FAILED -> getString(R.string.download_status_failed)
-        else -> getString(R.string.download_status_unknown)
+    private fun statusLabel(state: DownloadState): String = when (state) {
+        DownloadState.QUEUED -> getString(R.string.download_status_pending)
+        DownloadState.DOWNLOADING -> getString(R.string.download_status_running)
+        DownloadState.PAUSED -> getString(R.string.download_status_paused)
+        DownloadState.COMPLETED -> getString(R.string.download_status_successful)
+        DownloadState.FAILED -> getString(R.string.download_status_failed)
+        DownloadState.CANCELLED -> getString(R.string.download_status_unknown)
     }
 
     override fun onOpen(item: LibraryItem, newTab: Boolean) {
@@ -351,7 +317,7 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
     }
 
     override fun onRemoveDownloadRecord(item: LibraryItem) {
-        prefs.removeDownloadId(item.id)
+        downloadEngine.delete(item.id, removeFile = false)
         Toast.makeText(this, R.string.toast_download_record_removed, Toast.LENGTH_SHORT).show()
         loadData()
     }
@@ -364,28 +330,16 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
         Toast.makeText(this, R.string.toast_copy, Toast.LENGTH_SHORT).show()
     }
 
-    /** 1.3.0: re-enqueue a failed or finished download. */
+    /** Reuses or restarts an existing in-app download task. */
     override fun onRedownload(item: LibraryItem) {
-        val manager = downloadManager
-        if (manager == null || !UrlUtils.isWebUrl(item.url)) {
+        val task = downloadEngine.findById(item.id)
+        val enqueued = if (task != null) downloadEngine.retry(task.id)
+        else downloadEngine.enqueue(item.url, item.title, item.mime)
+        if (enqueued == null) {
             Toast.makeText(this, R.string.toast_download_failed, Toast.LENGTH_SHORT).show()
-            return
-        }
-        try {
-            val fileName = UrlUtils.sanitizeFileName(item.title)
-            val request = DownloadManager.Request(Uri.parse(item.url)).apply {
-                setTitle(fileName)
-                setDescription(fileName)
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-                setAllowedOverMetered(true)
-                if (item.mime.isNotEmpty()) setMimeType(item.mime)
-            }
-            prefs.addDownloadId(manager.enqueue(request))
+        } else {
             Toast.makeText(this, R.string.toast_redownload_started, Toast.LENGTH_SHORT).show()
             loadData()
-        } catch (_: RuntimeException) {
-            Toast.makeText(this, R.string.toast_download_failed, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -403,40 +357,31 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
     }
 
     private fun openDownload(item: LibraryItem) {
-        val manager = downloadManager
-        if (manager == null) {
+        val task = downloadEngine.findById(item.id)
+        if (task == null) {
             Toast.makeText(this, R.string.toast_download_not_found, Toast.LENGTH_SHORT).show()
             return
         }
-        if (item.downloadStatus in setOf(
-                DownloadManager.STATUS_RUNNING,
-                DownloadManager.STATUS_PENDING,
-                DownloadManager.STATUS_PAUSED
-            )
-        ) {
-            Toast.makeText(this, R.string.toast_download_in_progress, Toast.LENGTH_SHORT).show()
-            return
+        when (task.state) {
+            DownloadState.QUEUED, DownloadState.DOWNLOADING -> {
+                downloadEngine.pause(task.id)
+                Toast.makeText(this, R.string.download_status_paused, Toast.LENGTH_SHORT).show()
+            }
+            DownloadState.PAUSED -> {
+                downloadEngine.resume(task.id)
+                Toast.makeText(this, R.string.download_status_running, Toast.LENGTH_SHORT).show()
+            }
+            DownloadState.FAILED, DownloadState.CANCELLED -> {
+                downloadEngine.retry(task.id)
+                Toast.makeText(this, R.string.download_status_running, Toast.LENGTH_SHORT).show()
+            }
+            DownloadState.COMPLETED -> {
+                if (!downloadEngine.open(this, task)) {
+                    Toast.makeText(this, R.string.toast_no_app_for_file, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
-        if (item.downloadStatus != DownloadManager.STATUS_SUCCESSFUL) {
-            Toast.makeText(this, R.string.download_status_failed, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val uri = manager.getUriForDownloadedFile(item.id)
-        if (uri == null) {
-            Toast.makeText(this, R.string.toast_download_not_found, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, if (item.mime.isEmpty()) "*/*" else item.mime)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        try {
-            startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.toast_no_app_for_file, Toast.LENGTH_SHORT).show()
-        } catch (_: SecurityException) {
-            Toast.makeText(this, R.string.toast_no_app_for_file, Toast.LENGTH_SHORT).show()
-        }
+        loadData()
     }
 
     companion object {

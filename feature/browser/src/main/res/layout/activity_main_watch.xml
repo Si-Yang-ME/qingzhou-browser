@@ -27,15 +27,12 @@
         android:textColor="?attr/colorOnSurface"
         android:textSize="12sp" />
 
-    <ProgressBar
+    <com.siyang.qingzhou.core.design.GlassProgress
         android:id="@+id/progress_bar"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
         android:layout_height="2dp"
-        android:indeterminate="false"
         android:max="100"
-        android:progressBackgroundTint="@android:color/transparent"
-        android:progressTint="?attr/colorPrimary"
         android:visibility="invisible" />
 
     <FrameLayout
@@ -57,51 +54,43 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <ImageButton
+        <com.siyang.qingzhou.core.design.GlassIconButton
             android:id="@+id/btn_back"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_back"
             android:padding="10dp"
-            android:scaleType="fitCenter"
             android:src="@drawable/ic_back"
             app:tint="?attr/colorOnSurface" />
 
-        <ImageButton
+        <com.siyang.qingzhou.core.design.GlassIconButton
             android:id="@+id/btn_forward"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_forward"
             android:padding="10dp"
-            android:scaleType="fitCenter"
             android:src="@drawable/ic_forward"
             app:tint="?attr/colorOnSurface" />
 
-        <ImageButton
+        <com.siyang.qingzhou.core.design.GlassIconButton
             android:id="@+id/btn_tabs"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_tabs"
             android:padding="10dp"
-            android:scaleType="fitCenter"
             android:src="@drawable/ic_tabs"
             app:tint="?attr/colorOnSurface" />
 
-        <ImageButton
+        <com.siyang.qingzhou.core.design.GlassIconButton
             android:id="@+id/btn_more"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_more"
             android:padding="10dp"
-            android:scaleType="fitCenter"
             android:src="@drawable/ic_more"
             app:tint="?attr/colorOnSurface" />
     </LinearLayout>

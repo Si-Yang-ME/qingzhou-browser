@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.siyang.qingzhou.core.design.GlassCard xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    app:gztRadius="28dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -24,10 +24,9 @@
             android:textSize="24sp"
             android:textStyle="bold" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.siyang.qingzhou.core.design.GlassButton
             android:id="@+id/btn_close_all_tabs_sheet"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
+                android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:minWidth="0dp"
             android:text="@string/tabs_close_all" />
@@ -71,21 +70,19 @@
         android:paddingEnd="12dp"
         android:paddingBottom="8dp">
 
-        <com.google.android.material.button.MaterialButton
+        <com.siyang.qingzhou.core.design.GlassButton
             android:id="@+id/btn_new_tab"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
+                android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="start|center_vertical"
             android:text="@string/tabs_new"
-            app:icon="@drawable/ic_add" />
+            app:gztSrc="@drawable/ic_add" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.siyang.qingzhou.core.design.GlassButton
             android:id="@+id/btn_tabs_done"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
+                android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/action_done" />
     </LinearLayout>
-</LinearLayout>
+</com.siyang.qingzhou.core.design.GlassCard>

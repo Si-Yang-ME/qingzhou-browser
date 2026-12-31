@@ -9,7 +9,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.PopupMenu
 import android.widget.TextView
@@ -18,10 +17,12 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.siyang.qingzhou.core.common.UrlUtils
+import com.siyang.qingzhou.core.design.GlassButton
+import com.siyang.qingzhou.core.design.GlassCard
+import com.siyang.qingzhou.core.design.GlassIconButton
+import com.siyang.qingzhou.core.design.GlassTokens
 import com.siyang.qingzhou.core.design.MotionUtils
 import com.siyang.qingzhou.core.design.UiUtils
 import java.util.Locale
@@ -55,6 +56,12 @@ internal class TabsSheet(
         @SuppressLint("InflateParams")
         val root = LayoutInflater.from(activity).inflate(R.layout.dialog_tabs, null)
         dialog.setContentView(root)
+        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        BottomSheetBehavior.from(
+            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?: root
+        ).state = BottomSheetBehavior.STATE_EXPANDED
         sheetTitle = root.findViewById(R.id.tabs_sheet_title)
         val search = root.findViewById<EditText>(R.id.tabs_search)
         val recycler = root.findViewById<RecyclerView>(R.id.tabs_recycler)
@@ -71,9 +78,9 @@ internal class TabsSheet(
             }
         })
 
-        root.findViewById<MaterialButton>(R.id.btn_new_tab).setOnClickListener { callbacks.onNewTab() }
-        root.findViewById<MaterialButton>(R.id.btn_close_all_tabs_sheet)?.setOnClickListener { callbacks.onCloseAll() }
-        root.findViewById<MaterialButton>(R.id.btn_tabs_done)?.setOnClickListener { dismiss() }
+        root.findViewById<GlassButton>(R.id.btn_new_tab).setOnClickListener { callbacks.onNewTab() }
+        root.findViewById<GlassButton>(R.id.btn_close_all_tabs_sheet)?.setOnClickListener { callbacks.onCloseAll() }
+        root.findViewById<GlassButton>(R.id.btn_tabs_done)?.setOnClickListener { dismiss() }
         dialog.setOnDismissListener { callbacks.onDismiss() }
         update(tabs, current)
     }
@@ -137,11 +144,8 @@ internal class TabsSheet(
                 )
             }
 
-            holder.card.strokeWidth = UiUtils.dp(context, if (selected) 2f else 1f)
-            holder.card.strokeColor = MaterialColors.getColor(
-                holder.card,
-                if (selected) androidx.appcompat.R.attr.colorPrimary
-                else com.google.android.material.R.attr.colorOutlineVariant
+            holder.card.setTone(
+                if (selected) GlassTokens.TONE_TINTED else GlassTokens.TONE_NORMAL
             )
 
             holder.itemView.setOnClickListener {
@@ -166,11 +170,11 @@ internal class TabsSheet(
         override fun getItemCount(): Int = visibleTabs().size
 
         inner class Holder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-            val card: MaterialCardView = itemView.findViewById(R.id.tab_card)
+            val card: GlassCard = itemView.findViewById(R.id.tab_card)
             val favicon: ImageView = itemView.findViewById(R.id.tab_favicon)
             val title: TextView = itemView.findViewById(R.id.tab_title)
             val url: TextView = itemView.findViewById(R.id.tab_url)
-            val close: ImageButton = itemView.findViewById(R.id.tab_close)
+            val close: GlassIconButton = itemView.findViewById(R.id.tab_close)
         }
     }
 }

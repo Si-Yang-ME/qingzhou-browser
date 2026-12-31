@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="gztTone" format="enum">
+        <enum name="normal" value="0" />
+        <enum name="tinted" value="1" />
+        <enum name="prominent" value="2" />
+        <enum name="dark" value="3" />
+    </attr>
+    <attr name="gztCircular" format="boolean" />
+    <attr name="gztSrc" format="reference" />
+    <attr name="gztTint" format="color" />
+    <attr name="gztText" format="string" />
+    <attr name="gztChecked" format="boolean" />
+    <attr name="gztRadius" format="dimension" />
+    <attr name="gztTitle" format="string" />
+    <attr name="gztSubtitle" format="string" />
+    <attr name="gztNavIcon" format="reference" />
+
+    <declare-styleable name="GlassIconButton">
+        <attr name="android:src" />
+        <attr name="android:tint" />
+        <attr name="tint" />
+        <attr name="gztTone" />
+        <attr name="gztCircular" />
+        <attr name="gztSrc" />
+        <attr name="gztTint" />
+    </declare-styleable>
+
+    <declare-styleable name="GlassButton">
+        <attr name="android:text" />
+        <attr name="android:textColor" />
+        <attr name="android:textSize" />
+        <attr name="gztTone" />
+        <attr name="gztText" />
+        <attr name="gztSrc" />
+    </declare-styleable>
+
+    <declare-styleable name="GlassSwitch">
+        <attr name="android:checked" />
+        <attr name="gztChecked" />
+    </declare-styleable>
+
+    <declare-styleable name="GlassProgress">
+        <attr name="android:max" />
+        <attr name="android:progress" />
+    </declare-styleable>
+
+    <declare-styleable name="GlassCard">
+        <attr name="gztTone" />
+        <attr name="gztRadius" />
+    </declare-styleable>
+
+    <declare-styleable name="GlassToolbar">
+        <attr name="android:title" />
+        <attr name="title" />
+        <attr name="gztTitle" />
+        <attr name="gztSubtitle" />
+        <attr name="gztNavIcon" />
+    </declare-styleable>
+
+    <declare-styleable name="GlassInputBar">
+        <attr name="gztTone" />
+    </declare-styleable>
+</resources>
