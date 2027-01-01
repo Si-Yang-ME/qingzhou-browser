@@ -11,14 +11,19 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.Locale
+import java.util.concurrent.CompletionService
+import java.util.concurrent.ExecutorCompletionService
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Checks GitHub Releases for a newer stable APK.
  * Version tags follow Linux kernel style: v<major>.<minor>[.<patch>], optionally -rcN.
  * Pre-releases and drafts are never offered as updates.
  *
- * 1.3.2: multiple independent read paths (latest API, release list API, public Atom feed)
- * with bounded retries so API rate limits or transient failures do not block updates.
+ * 1.4.1: fast concurrent first-success-wins check across the site mirror, GitHub Releases API
+ * and public Atom feed, with short bounded timeouts, a short-lived result cache and cancellation.
  */
 object UpdateChecker {
 
@@ -28,6 +33,8 @@ object UpdateChecker {
         "https://api.github.com/repos/Si-Yang-ME/qingzhou-browser/releases?per_page=10"
     const val ATOM_FEED_URL =
         "https://github.com/Si-Yang-ME/qingzhou-browser/releases.atom"
+    const val MIRROR_LATEST_URL =
+        "https://me.pkxrwe.cn/releases/latest.json"
     const val EXPECTED_ASSET_PREFIX =
         "https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/"
     private const val TAG_RELEASE_URL =
@@ -39,13 +46,17 @@ object UpdateChecker {
         "github.com",
         "objects.githubusercontent.com",
         "github-releases.githubusercontent.com",
-        "release-assets.githubusercontent.com"
+        "release-assets.githubusercontent.com",
+        "me.pkxrwe.cn"
     )
 
-    private const val CONNECT_TIMEOUT_MS = 8000
-    private const val READ_TIMEOUT_MS = 12000
+    private const val CONNECT_TIMEOUT_MS = 2500
+    private const val READ_TIMEOUT_MS = 4500
     private const val MAX_RESPONSE_BYTES = 1024 * 1024
-    private const val MAX_ATTEMPTS = 2
+    private const val FAST_ATTEMPTS = 1
+    private const val FAST_TOTAL_TIMEOUT_MS = 6000L
+    private const val API_GRACE_MS = 250L
+    private const val RESULT_CACHE_TTL_MS = 60_000L
 
     private val TRUSTED_ASSET = Regex(
         "^https://github\\.com/Si-Yang-ME/qingzhou-browser/releases/download/" +
@@ -58,66 +69,179 @@ object UpdateChecker {
         RegexOption.IGNORE_CASE
     )
 
+    @Volatile
+    private var cachedOutcome: FetchOutcome? = null
+    @Volatile
+    private var cachedAt = 0L
+    @Volatile
+    private var checkGeneration = 0
+
     fun interface Callback {
         /** Called on the main thread; info is null if no update or on network error. */
         fun onResult(info: UpdateInfo?, networkError: Boolean)
     }
 
+    internal data class FetchOutcome(val info: UpdateInfo?, val networkError: Boolean)
+
+    private enum class Source { MIRROR, API_LATEST, API_LIST, ATOM }
+
+    private class NamedOutcome(val source: Source, val outcome: FetchOutcome)
+
+    /** Cancels any in-flight check so its callback is ignored. */
+    @JvmStatic
+    fun cancelPendingChecks() {
+        checkGeneration++
+    }
+
+    /** Clears the short-lived in-memory release cache. */
+    @JvmStatic
+    fun clearCache() {
+        cachedOutcome = null
+        cachedAt = 0L
+    }
+
+    private fun freshCache(): FetchOutcome? {
+        val hit = cachedOutcome ?: return null
+        return if (System.currentTimeMillis() - cachedAt < RESULT_CACHE_TTL_MS) hit else null
+    }
+
     /** Blocking network call; returns null when offline, rate-limited or no stable APK exists. */
     @JvmStatic
     fun fetchLatestRelease(endpoint: String?): UpdateInfo? =
-        fetch(endpoint ?: LATEST_RELEASE_URL).info
+        fetch(endpoint ?: LATEST_RELEASE_URL, FAST_ATTEMPTS).info
 
     /** Blocking check across all endpoints, returning the first usable stable update offer. */
     @JvmStatic
     fun fetchLatestReleaseWithFallback(): UpdateInfo? = checkWithFallback().info
 
-    internal data class FetchOutcome(val info: UpdateInfo?, val networkError: Boolean)
-
-    /** Checks every endpoint and reports whether the failure was transport/HTTP related. */
+    /** Concurrent fast check; falls back to a bounded serial probe only when all paths fail. */
     internal fun checkWithFallback(): FetchOutcome {
-        var transportFailures = 0
-        var endpoints = 0
+        val generation = checkGeneration
+        freshCache()?.let { return it }
 
-        val direct = fetch(LATEST_RELEASE_URL)
-        endpoints++
-        if (direct.info != null) return FetchOutcome(direct.info, false)
-        if (direct.networkError) transportFailures++
-
-        val listed = fetch(RELEASE_LIST_URL) { json ->
-            val trimmed = json.trim()
-            if (trimmed.startsWith("[")) {
-                parseReleaseArray(json)
-            } else {
-                val root = JSONObject(json)
-                val releases = root.optJSONArray("releases")
-                if (releases != null) parseReleaseArray(releases)
-                else if (root.has("tag_name")) parseReleaseJson(json) else null
-            }
+        val pool: ExecutorService = Executors.newFixedThreadPool(4) { runnable ->
+            Thread(runnable, "qingzhou-update-probe").apply { isDaemon = true }
         }
-        endpoints++
-        if (listed.info != null) return FetchOutcome(listed.info, false)
-        if (listed.networkError) transportFailures++
+        val completion: CompletionService<NamedOutcome> = ExecutorCompletionService(pool)
+        try {
+            completion.submit { NamedOutcome(Source.MIRROR, probeMirror()) }
+            completion.submit {
+                NamedOutcome(Source.API_LATEST, fetch(LATEST_RELEASE_URL, FAST_ATTEMPTS))
+            }
+            completion.submit {
+                NamedOutcome(Source.API_LIST, fetch(RELEASE_LIST_URL, FAST_ATTEMPTS) { json ->
+                    val trimmed = json.trim()
+                    if (trimmed.startsWith("[")) {
+                        parseReleaseArray(json)
+                    } else {
+                        val root = JSONObject(json)
+                        val releases = root.optJSONArray("releases")
+                        if (releases != null) parseReleaseArray(releases)
+                        else if (root.has("tag_name")) parseReleaseJson(json) else null
+                    }
+                })
+            }
+            completion.submit { NamedOutcome(Source.ATOM, probeAtom()) }
 
-        // The public Atom feed is served from github.com and is not subject to the API rate limit.
-        val feed = readUrl(ATOM_FEED_URL)
-        endpoints++
-        if (feed == null) transportFailures++ else {
-            for (tag in parseAtomFeed(feed)) {
-                val byTag = fetch(TAG_RELEASE_URL + tag)
-                if (byTag.info?.version == tag) return byTag
-                if (byTag.networkError) transportFailures++
-                // When the API is rate-limited, construct the public release asset URL directly
-                // from the Atom tag and verify that the asset exists via HEAD.
-                val shaUrl = buildAtomSha256Url(tag)
-                val manifest = if (shaUrl != null && isTrustedSha256Url(shaUrl)) readUrl(shaUrl) else null
-                val atomOffer = buildAtomOffer(tag, manifest)
-                if (atomOffer != null && assetExists(atomOffer.apkUrl)) {
-                    return FetchOutcome(atomOffer, false)
+            val deadline = System.currentTimeMillis() + FAST_TOTAL_TIMEOUT_MS
+            var atomResult: NamedOutcome? = null
+            var failures = 0
+            while (System.currentTimeMillis() < deadline) {
+                val remaining = deadline - System.currentTimeMillis()
+                val taken = completion.poll(remaining.coerceAtLeast(1L), TimeUnit.MILLISECONDS)?.get()
+                    ?: break
+                if (generation != checkGeneration) return FetchOutcome(null, false)
+                if (taken.outcome.info != null) {
+                    if (taken.source == Source.ATOM) {
+                        // Give the richer API/mirror metadata a brief chance to win.
+                        atomResult = taken
+                        val graceEnd = System.currentTimeMillis() + API_GRACE_MS
+                        while (System.currentTimeMillis() < graceEnd) {
+                            val extra = completion.poll(
+                                (graceEnd - System.currentTimeMillis()).coerceAtLeast(1L),
+                                TimeUnit.MILLISECONDS
+                            )?.get() ?: break
+                            if (extra.outcome.info != null && extra.source != Source.ATOM) {
+                                return remember(extra.outcome)
+                            }
+                        }
+                        return remember(taken.outcome)
+                    }
+                    return remember(taken.outcome)
                 }
+                failures++
+                if (failures == 4) break
+            }
+            atomResult?.let { return remember(it.outcome) }
+            return FetchOutcome(null, failures >= 4)
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    private fun remember(outcome: FetchOutcome): FetchOutcome {
+        if (outcome.info != null) {
+            cachedOutcome = outcome
+            cachedAt = System.currentTimeMillis()
+        }
+        return outcome
+    }
+
+    private fun probeMirror(): FetchOutcome {
+        val body = readUrl(MIRROR_LATEST_URL) ?: return FetchOutcome(null, true)
+        return try {
+            FetchOutcome(parseMirrorJson(body), false)
+        } catch (_: Exception) {
+            FetchOutcome(null, false)
+        }
+    }
+
+    /** Parses the same-origin fast metadata mirror; APK URLs still have to be official GitHub assets. */
+    @JvmStatic
+    fun parseMirrorJson(json: String?): UpdateInfo? {
+        if (json.isNullOrBlank()) return null
+        return try {
+            val root = JSONObject(json)
+            val tag = root.optString("version", "")
+            if (!isStableVersionTag(tag)) return null
+            val apkUrl = root.optString("apk_url", "")
+            if (!isTrustedAssetUrl(apkUrl)) return null
+            val assetTag = apkUrl.substringAfter("/releases/download/").substringBefore('/')
+            if (assetTag != tag) return null
+            val shaUrl = root.optString("sha256_url", "")
+            val expected = if (isTrustedSha256Url(shaUrl)) {
+                UpdatePolicy.normalizeSha256(root.optString("sha256", ""))
+            } else ""
+            UpdateInfo(
+                version = tag,
+                title = root.optString("title", ""),
+                notes = root.optString("notes", ""),
+                apkUrl = apkUrl,
+                publishedAt = root.optString("published_at", ""),
+                sha256 = expected,
+                sha256Url = if (expected.isNotEmpty()) shaUrl else ""
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun probeAtom(): FetchOutcome {
+        val feed = readUrl(ATOM_FEED_URL) ?: return FetchOutcome(null, true)
+        val tags = parseAtomFeed(feed)
+        for (tag in tags) {
+            val byTag = fetch(TAG_RELEASE_URL + tag, FAST_ATTEMPTS)
+            if (byTag.info?.version == tag) return byTag
+            // When the API is rate-limited, construct the public release asset URL directly
+            // from the Atom tag and verify that the asset exists via HEAD.
+            val shaUrl = buildAtomSha256Url(tag)
+            val manifest = if (shaUrl != null && isTrustedSha256Url(shaUrl)) readUrl(shaUrl) else null
+            val atomOffer = buildAtomOffer(tag, manifest)
+            if (atomOffer != null && assetExists(atomOffer.apkUrl)) {
+                return FetchOutcome(atomOffer, false)
             }
         }
-        return FetchOutcome(null, transportFailures >= endpoints)
+        return FetchOutcome(null, true)
     }
 
     /** Builds a trusted public release APK offer from an Atom tag, with an optional manifest. */
@@ -144,12 +268,13 @@ object UpdateChecker {
 
     private fun fetch(
         endpoint: String,
+        attempts: Int,
         parser: (String) -> UpdateInfo? = { parseReleaseJson(it) }
     ): FetchOutcome {
-        for (attempt in 0 until MAX_ATTEMPTS) {
+        for (attempt in 0 until attempts) {
             val body = readUrl(endpoint)
             if (body == null) {
-                if (attempt + 1 < MAX_ATTEMPTS) Thread.sleep(UpdatePolicy.retryDelayMs(attempt))
+                if (attempt + 1 < attempts) Thread.sleep(UpdatePolicy.retryDelayMs(attempt))
                 continue
             }
             return try {
@@ -368,19 +493,32 @@ object UpdateChecker {
         return numbers
     }
 
-    /** Runs the network check on a background thread and delivers the result on the main thread. */
+    /**
+     * Runs the network check on a background thread and delivers the result on the main thread.
+     * [onChecking] is posted immediately so the UI can show feedback without waiting for the network.
+     */
     @JvmStatic
     @JvmOverloads
     fun checkAsync(
         callback: Callback?,
-        currentVersion: String = BuildConfig.VERSION_NAME
+        currentVersion: String = BuildConfig.VERSION_NAME,
+        onChecking: (() -> Unit)? = null
     ) {
+        val generation = checkGeneration
         val main = Handler(Looper.getMainLooper())
+        main.post { onChecking?.invoke() }
+        val cached = freshCache()
+        if (cached != null) {
+            val result = if (cached.info != null && isNewerVersion(currentVersion, cached.info.version))
+                cached.info else null
+            main.post { if (generation == checkGeneration) callback?.onResult(result, false) }
+            return
+        }
         Thread({
             val outcome = checkWithFallback()
             val result = if (outcome.info != null && isNewerVersion(currentVersion, outcome.info.version))
                 outcome.info else null
-            main.post { callback?.onResult(result, outcome.networkError) }
+            main.post { if (generation == checkGeneration) callback?.onResult(result, outcome.networkError) }
         }, "qingzhou-update-check").start()
     }
 }

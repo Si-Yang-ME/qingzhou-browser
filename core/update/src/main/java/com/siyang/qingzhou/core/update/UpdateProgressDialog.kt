@@ -119,6 +119,14 @@ internal class UpdateProgressDialog(
 
     fun isShowing(): Boolean = dialog.isShowing
 
+    /** Shown immediately on click, before any network or local integrity work starts. */
+    fun setPreparing() {
+        val ctx = dialog.context
+        percentView.text = ctx.getString(R.string.update_preparing)
+        detailView.text = ctx.getString(R.string.update_progress_detail, version)
+        bar.setProgress(0)
+    }
+
     fun update(downloaded: Long, total: Long) {
         val ratio = if (total > 0L) ((downloaded.toDouble() / total) * 100).toInt().coerceIn(0, 100) else -1
         if (ratio >= 0) bar.setProgress(ratio)

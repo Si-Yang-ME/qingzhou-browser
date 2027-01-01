@@ -2,58 +2,76 @@
 package com.siyang.qingzhou.core.update
 
 import android.app.Activity
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.siyang.qingzhou.core.data.Prefs
+import com.siyang.qingzhou.core.design.IosToast
 import java.io.File
 import java.io.IOException
 
 /**
- * 1.3.2: coordinates update discovery, idempotent in-app downloading, integrity checks
- * and installation. Re-clicking the same release installs the verified cached APK directly.
+ * 1.4.1: shows the glass progress window immediately on tap, then resolves the digest and
+ * verifies any cached APK off the main thread. Re-clicking the same release installs the
+ * verified cached APK directly without re-downloading.
  */
 object UpdateController {
 
     private val main = Handler(Looper.getMainLooper())
     private var downloading = false
+    @Volatile
+    private var preparing = false
+    @Volatile
+    private var prepareCancelled = false
     private var activeInfo: UpdateInfo? = null
     private var dialog: UpdateProgressDialog? = null
     private var boundActivity: Activity? = null
 
     @JvmStatic
-    fun isDownloading(): Boolean = downloading
+    fun isDownloading(): Boolean = downloading || preparing
 
     /** Starts a download or installs a verified cached APK without re-downloading. */
     @JvmStatic
     fun requestUpdate(activity: Activity, info: UpdateInfo?, prefs: Prefs) {
         if (info == null || !UpdateChecker.isTrustedAssetUrl(info.apkUrl)) {
-            toast(activity, R.string.update_download_failed)
+            IosToast.show(activity, R.string.update_download_failed)
             return
         }
         if (!UpdateChecker.isNewerVersion(BuildConfig.VERSION_NAME, info.version)) {
-            toast(activity, R.string.update_no_update)
+            IosToast.show(activity, R.string.update_no_update)
             UpdateDownloader.cleanupAll(activity)
             resetState(prefs)
             return
         }
-        if (downloading) {
-            if (activeInfo?.version == info.version) bindDialog(activity, info.version)
+        if (downloading || preparing) {
+            if (activeInfo?.version == info.version) bindDialog(activity, info.version, preparing)
             return
         }
+
+        // Immediate feedback: never wait on network/manifest/integrity work before showing a window.
+        preparing = true
+        prepareCancelled = false
+        activeInfo = info
+        bindDialog(activity, info.version, preparing = true)
 
         Thread({
             try {
                 val expected = UpdateDownloader.resolveExpectedSha256(info)
                 val apk = UpdateDownloader.cachedApk(activity, info)
-                val reusable = UpdatePolicy.canReuseCached(
+                val reusable = !prepareCancelled && UpdatePolicy.canReuseCached(
                     prefs.updateVersion(), info.version, apk.isFile,
                     UpdateDownloader.sha256Of(apk), expected
                 ) && UpdateDownloader.verifyApkIntegrity(activity, apk, expected)
                 main.post {
+                    preparing = false
+                    if (prepareCancelled) {
+                        activeInfo = null
+                        dismissDialog()
+                        return@post
+                    }
                     if (activity.isFinishing || activity.isDestroyed) return@post
                     if (reusable) {
+                        dismissDialog()
                         installPrepared(activity, apk, info.version, prefs, expected)
                     } else {
                         startDownload(activity, info, prefs, expected)
@@ -61,6 +79,7 @@ object UpdateController {
                 }
             } catch (e: Exception) {
                 main.post {
+                    preparing = false
                     downloading = false
                     activeInfo = null
                     dismissDialog()
@@ -76,8 +95,8 @@ object UpdateController {
     /** Called from Activity.onResume to restore dialogs and finish pending installs. */
     @JvmStatic
     fun resumePending(activity: Activity, prefs: Prefs) {
-        if (downloading) {
-            bindDialog(activity, prefs.updateVersion())
+        if (downloading || preparing) {
+            bindDialog(activity, prefs.updateVersion(), preparing)
             return
         }
         val state = UpdatePolicy.State.fromName(prefs.updateState())
@@ -102,8 +121,8 @@ object UpdateController {
     /** Cancels the current download while keeping the partial file for a future resume. */
     @JvmStatic
     fun cancel() {
-        if (!downloading) return
-        UpdateDownloader.cancel()
+        prepareCancelled = true
+        if (downloading) UpdateDownloader.cancel()
     }
 
     private fun startDownload(activity: Activity, info: UpdateInfo, prefs: Prefs, expected: String) {
@@ -115,17 +134,21 @@ object UpdateController {
         prefs.setUpdatePendingInstall(true)
         prefs.setUpdateDownloadId(-1L)
         UpdateDownloader.cleanupStale(activity, info.version)
-        bindDialog(activity, info.version)
+        bindDialog(activity, info.version, preparing = false)
 
         val appContext = activity.applicationContext
         UpdateDownloader.resetCancel()
         Thread({
             try {
-                val apk = UpdateDownloader.download(appContext, info, object : UpdateDownloader.ProgressListener {
-                    override fun onProgress(downloaded: Long, total: Long) {
-                        main.post { dialog?.update(downloaded, total) }
-                    }
-                })
+                val apk = UpdateDownloader.download(
+                    appContext, info,
+                    object : UpdateDownloader.ProgressListener {
+                        override fun onProgress(downloaded: Long, total: Long) {
+                            main.post { dialog?.update(downloaded, total) }
+                        }
+                    },
+                    expectedDigest = expected
+                )
                 main.post {
                     downloading = false
                     activeInfo = null
@@ -142,7 +165,7 @@ object UpdateController {
                     activeInfo = null
                     dismissDialog()
                     prefs.setUpdateState(UpdatePolicy.State.IDLE.name)
-                    toast(activity, R.string.update_cancelled)
+                    IosToast.show(activity, R.string.update_cancelled)
                 }
             } catch (e: IOException) {
                 main.post {
@@ -188,7 +211,7 @@ object UpdateController {
         val started = UpdateInstaller.launchInstall(activity, apk)
         if (started) {
             prefs.setUpdatePendingInstall(false)
-            toast(activity, R.string.update_install_started)
+            IosToast.show(activity, R.string.update_install_started)
         } else {
             prefs.setUpdateState(UpdatePolicy.State.READY.name)
         }
@@ -200,7 +223,7 @@ object UpdateController {
                 activity.getString(R.string.update_integrity_failed)
             else -> activity.getString(R.string.update_download_failed)
         }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.update_download_title)
             .setMessage(message)
             .setNegativeButton(R.string.action_cancel, null)
@@ -210,16 +233,19 @@ object UpdateController {
             .show()
     }
 
-    private fun bindDialog(activity: Activity, version: String) {
+    private fun bindDialog(activity: Activity, version: String, preparing: Boolean) {
         val label = version.ifEmpty { activeInfo?.version.orEmpty() }
         if (dialog != null && boundActivity === activity) {
+            if (preparing) dialog?.setPreparing() else dialog?.update(0L, -1L)
             dialog?.show()
             return
         }
         dismissDialog()
         boundActivity = activity
-        dialog = UpdateProgressDialog(activity, label) { cancel() }
-        dialog?.show()
+        dialog = UpdateProgressDialog(activity, label) { cancel() }.also {
+            if (preparing) it.setPreparing()
+            it.show()
+        }
     }
 
     private fun dismissDialog() {
@@ -230,14 +256,10 @@ object UpdateController {
 
     private fun resetState(prefs: Prefs) {
         UpdateDownloader.resetCancel()
+        prepareCancelled = false
         prefs.setUpdateState(UpdatePolicy.State.IDLE.name)
         prefs.setUpdateVersion("")
         prefs.setUpdateExpectedSha256("")
         prefs.setUpdatePendingInstall(false)
-    }
-
-    private fun toast(activity: Activity, resId: Int) {
-        if (activity.isFinishing || activity.isDestroyed) return
-        Toast.makeText(activity, resId, Toast.LENGTH_SHORT).show()
     }
 }

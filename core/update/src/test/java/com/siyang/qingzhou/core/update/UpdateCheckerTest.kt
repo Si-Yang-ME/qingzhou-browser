@@ -150,6 +150,36 @@ class UpdateCheckerTest {
         assertFalse(UpdateChecker.assetExists("https://evil.example/qingzhou-browser-v1.3.2.apk"))
     }
 
+    @Test
+    fun parsesSameOriginMirrorWithTrustedGitHubAsset() {
+        val hash = "b".repeat(64)
+        val json = "{" +
+            "\"version\":\"v1.4.0\"," +
+            "\"title\":\"v1.4.0\"," +
+            "\"notes\":\"统一胶囊界面\"," +
+            "\"published_at\":\"2027-01-01T00:00:00Z\"," +
+            "\"apk_url\":\"https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/v1.4.0/qingzhou-browser-v1.4.0.apk\"," +
+            "\"sha256\":\"$hash\"," +
+            "\"sha256_url\":\"https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/v1.4.0/qingzhou-browser-v1.4.0.apk.sha256\"" +
+            "}"
+        val info = UpdateChecker.parseMirrorJson(json)
+        assertNotNull(info)
+        assertEquals("v1.4.0", info!!.version)
+        assertEquals(hash, info.sha256)
+        assertEquals("统一胶囊界面", info.notes)
+    }
+
+    @Test
+    fun rejectsMirrorOffersWithForeignOrMismatchedAssets() {
+        assertNull(UpdateChecker.parseMirrorJson(
+            "{\"version\":\"v1.4.0\",\"apk_url\":\"http://evil.example/a.apk\"}"))
+        assertNull(UpdateChecker.parseMirrorJson(
+            "{\"version\":\"v1.4.0\",\"apk_url\":\"$APK_URL\"}"))
+        assertNull(UpdateChecker.parseMirrorJson(
+            "{\"version\":\"v1.4-rc1\",\"apk_url\":\"$APK_132_URL\"}"))
+        assertNull(UpdateChecker.parseMirrorJson("not json"))
+    }
+
     companion object {
         private const val APK_URL =
             "https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/v1.1/qingzhou-browser-v1.1.apk"

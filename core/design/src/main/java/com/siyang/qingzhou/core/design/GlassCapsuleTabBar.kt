@@ -12,6 +12,7 @@ import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
@@ -33,6 +34,7 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
 
     var onTabSelected: ((Int) -> Unit)? = null
     var onTabReselected: ((Int) -> Unit)? = null
+    var onTabLongPressed: ((Int) -> Unit)? = null
 
     private val tabs = ArrayList<CapsuleTab>()
     private val icons = ArrayList<Drawable?>()
@@ -43,6 +45,19 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
     private var selected = 0
     private var indicator = 0f
     private var pressedIndex = -1
+    private var longPressFired = false
+    private var downX = 0f
+    private var downY = 0f
+    private val longPressRunnable = Runnable {
+        val index = pressedIndex
+        if (index >= 0 && onTabLongPressed != null) {
+            longPressFired = true
+            pressedIndex = -1
+            invalidate()
+            onTabLongPressed?.invoke(index)
+            performLongClick()
+        }
+    }
     private var animator: ValueAnimator? = null
     private var badgeCount = 0
     private var badgeTabIndex = 2
@@ -114,10 +129,27 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> pressedIndex = indexAt(event.x)
+            MotionEvent.ACTION_DOWN -> {
+                pressedIndex = indexAt(event.x)
+                longPressFired = false
+                downX = event.x
+                downY = event.y
+                removeCallbacks(longPressRunnable)
+                if (pressedIndex >= 0) {
+                    postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
+                }
+                invalidate()
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val slop = ViewConfiguration.get(context).scaledTouchSlop
+                if (abs(event.x - downX) > slop || abs(event.y - downY) > slop) {
+                    removeCallbacks(longPressRunnable)
+                }
+            }
             MotionEvent.ACTION_UP -> {
+                removeCallbacks(longPressRunnable)
                 val index = indexAt(event.x)
-                if (index >= 0 && index == pressedIndex) {
+                if (!longPressFired && index >= 0 && index == pressedIndex) {
                     if (index == selected) onTabReselected?.invoke(index)
                     else {
                         setSelectedTabPosition(index)
@@ -126,10 +158,13 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
                     performClick()
                 }
                 pressedIndex = -1
+                longPressFired = false
                 invalidate()
             }
             MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(longPressRunnable)
                 pressedIndex = -1
+                longPressFired = false
                 invalidate()
             }
         }

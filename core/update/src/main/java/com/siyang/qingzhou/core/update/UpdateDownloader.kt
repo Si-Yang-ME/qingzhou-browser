@@ -23,8 +23,10 @@ object UpdateDownloader {
     private const val MAX_APK_BYTES = 100L * 1024 * 1024
     private const val MAX_MANIFEST_BYTES = 8192
     private const val MAX_ATTEMPTS = 3
-    private const val CONNECT_TIMEOUT_MS = 12000
-    private const val READ_TIMEOUT_MS = 20000
+    private const val CONNECT_TIMEOUT_MS = 5000
+    private const val READ_TIMEOUT_MS = 12000
+    private const val MANIFEST_CONNECT_TIMEOUT_MS = 3500
+    private const val MANIFEST_READ_TIMEOUT_MS = 6000
 
     @Volatile
     private var cancelled = false
@@ -85,12 +87,18 @@ object UpdateDownloader {
      * Throws [CancelledException] when cancelled, [IntegrityException] on any integrity failure.
      */
     @Throws(IOException::class)
-    fun download(context: Context, info: UpdateInfo, listener: ProgressListener?): File {
+    @JvmOverloads
+    fun download(
+        context: Context,
+        info: UpdateInfo,
+        listener: ProgressListener?,
+        expectedDigest: String = ""
+    ): File {
         // Do not reset `cancelled` here: a cancel issued before the thread starts must win.
         if (!UpdateChecker.isTrustedAssetUrl(info.apkUrl)) {
             throw IntegrityException("更新地址不受信任")
         }
-        val expected = resolveExpectedSha256(info)
+        val expected = expectedDigest.ifEmpty { resolveExpectedSha256(info) }
         val apk = cachedApk(context, info)
         if (apk.isFile && verifyApkIntegrity(context, apk, expected)) return apk
 
@@ -204,8 +212,8 @@ object UpdateDownloader {
         var connection: HttpURLConnection? = null
         return try {
             connection = URL(url).openConnection() as HttpURLConnection
-            connection.connectTimeout = CONNECT_TIMEOUT_MS
-            connection.readTimeout = READ_TIMEOUT_MS
+            connection.connectTimeout = MANIFEST_CONNECT_TIMEOUT_MS
+            connection.readTimeout = MANIFEST_READ_TIMEOUT_MS
             connection.instanceFollowRedirects = true
             connection.setRequestProperty("User-Agent", "QingzhouBrowser/" + BuildConfig.VERSION_NAME)
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return ""

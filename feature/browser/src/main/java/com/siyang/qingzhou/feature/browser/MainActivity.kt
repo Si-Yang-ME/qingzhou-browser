@@ -4,6 +4,7 @@ package com.siyang.qingzhou.feature.browser
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -11,6 +12,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -63,6 +65,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.siyang.qingzhou.core.common.HomePage
@@ -89,13 +92,14 @@ import com.siyang.qingzhou.core.design.MotionUtils
 import com.siyang.qingzhou.core.download.DownloadEngine
 import com.siyang.qingzhou.core.download.DownloadRules
 import com.siyang.qingzhou.core.design.UiUtils
-import com.siyang.qingzhou.core.update.UpdateChecker
+import com.siyang.qingzhou.core.update.UpdateUi
 import com.siyang.qingzhou.core.update.UpdateController
-import com.siyang.qingzhou.core.update.UpdateInfo
 import com.siyang.qingzhou.core.navigation.NavContracts
 import com.siyang.qingzhou.core.navigation.Navigator
 import com.siyang.qingzhou.feature.consent.ConsentActivity
 import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Calendar
 import java.util.LinkedHashMap
@@ -499,6 +503,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         capsuleTabs?.onTabReselected = { index -> if (index == 0) reloadCurrent() }
+        capsuleTabs?.let { tabs -> tabs.onTabLongPressed = { index -> showQuickActions(tabs, index) } }
         watchTitle?.setOnClickListener { showWatchUrlDialog() }
         errorRetry?.setOnClickListener { retryCurrentError() }
         findViewById<View>(R.id.side_all)?.setOnClickListener { openLibrary(NavContracts.TAB_BOOKMARKS) }
@@ -540,6 +545,74 @@ class MainActivity : AppCompatActivity() {
             true
         }
         popup.show()
+    }
+
+    private fun showQuickActions(anchor: View, index: Int) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add(0, 1, 0, R.string.action_new_tab)
+        popup.menu.add(0, 2, 1, R.string.action_new_incognito_tab)
+        popup.menu.add(0, 3, 2, R.string.quick_close_all_tabs)
+        popup.menu.add(0, 4, 3, R.string.quick_downloads)
+        popup.menu.add(0, 5, 4, R.string.action_check_update)
+        if (hasShareablePage()) popup.menu.add(0, 6, 5, R.string.action_read_later)
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> newTab(UrlUtils.HOME, true)
+                2 -> if (!incognito) enterIncognito() else newTab(UrlUtils.HOME, true)
+                3 -> tabs.toList().forEach { closeTab(it) }
+                4 -> openDownloads()
+                5 -> checkForUpdates(true)
+                6 -> addToReadingList()
+            }
+            capsuleTabs?.setSelectedTabPosition(index, false)
+            true
+        }
+        popup.show()
+    }
+
+    private fun openDownloads() {
+        try {
+            startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+        } catch (_: ActivityNotFoundException) {
+            IosToast.show(this, R.string.toast_no_app)
+        }
+    }
+
+    private fun shareScreenshot() {
+        val web = current?.webView
+        if (web == null || web.width <= 0 || web.height <= 0) {
+            IosToast.show(this, R.string.toast_screenshot_failed)
+            return
+        }
+        val bitmap = try {
+            Bitmap.createBitmap(web.width, web.height, Bitmap.Config.ARGB_8888).also { web.draw(Canvas(it)) }
+        } catch (_: Exception) {
+            IosToast.show(this, R.string.toast_screenshot_failed)
+            return
+        }
+        val dir = File(filesDir, "downloads").apply { if (!exists()) mkdirs() }
+        val file = File(dir, "qingzhou-screenshot-${System.currentTimeMillis()}.png")
+        Thread {
+            try {
+                FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 92, it) }
+                val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "image/png"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    try {
+                        startActivity(Intent.createChooser(intent, getString(R.string.action_screenshot)))
+                    } catch (_: Exception) {
+                        IosToast.show(this, R.string.toast_screenshot_failed)
+                    }
+                }
+            } catch (_: Exception) {
+                runOnUiThread { IosToast.show(this, R.string.toast_screenshot_failed) }
+            }
+        }.start()
     }
 
     private fun setupFindBar() {
@@ -1276,6 +1349,7 @@ class MainActivity : AppCompatActivity() {
         menu.findItem(R.id.action_reader_font)?.isVisible = current?.reader == true
         menu.findItem(R.id.action_clear_site_data)?.isVisible = hasShareablePage()
         menu.findItem(R.id.action_copy_url)?.isVisible = hasShareablePage()
+        menu.findItem(R.id.action_screenshot)?.isVisible = hasShareablePage()
         popup.setOnMenuItemClickListener { onMenuAction(it) }
         popup.show()
     }
@@ -1298,6 +1372,8 @@ class MainActivity : AppCompatActivity() {
             R.id.action_copy_url -> copyCurrentLink()
             R.id.action_paste_go -> pasteAndGo()
             R.id.action_share -> shareCurrent()
+            R.id.action_screenshot -> shareScreenshot()
+            R.id.action_downloads -> openDownloads()
             R.id.action_open_external -> openCurrentExternally()
             R.id.action_find -> showFindBar()
             R.id.action_desktop -> { prefs.setDesktopMode(!prefs.desktopMode()); applyPrefsIfChanged() }
@@ -1672,28 +1748,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkForUpdates(manual: Boolean) {
-        if (!manual && !prefs.autoCheckUpdates()) return
-        UpdateChecker.checkAsync({ info, networkError ->
-            if (isFinishing || isDestroyed) return@checkAsync
-            prefs.setLastUpdateCheckAt(System.currentTimeMillis())
-            if (info != null) showUpdateDialog(info)
-            else if (manual) {
-                IosToast.show(this, if (networkError) R.string.update_check_failed else R.string.update_no_update)
-            }
-        })
-    }
-
-    private fun showUpdateDialog(info: UpdateInfo) {
-        val notes = info.notes.trim().let { if (it.length > 600) it.substring(0, 600) + "…" else it }
-            .ifEmpty { info.title.ifEmpty { info.version } }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.update_found_title, info.displayVersion()))
-            .setMessage(getString(R.string.update_found_message, info.displayVersion(), notes))
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.update_download_title) { _, _ ->
-                UpdateController.requestUpdate(this, info, prefs)
-            }
-            .show()
+        UpdateUi.checkForUpdates(this, prefs, manual)
     }
 
     private fun shareCurrent() {

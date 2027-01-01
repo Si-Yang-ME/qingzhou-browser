@@ -3,7 +3,9 @@ package com.siyang.qingzhou
 
 import android.app.Activity
 import android.graphics.Canvas
+import android.os.Looper
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import com.siyang.qingzhou.core.common.HomePage
 import com.siyang.qingzhou.core.common.SearchEngine
@@ -17,6 +19,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.Shadows
+import java.util.concurrent.TimeUnit
 
 /** 1.4.0: guards the unified capsule navigation and start-page design. */
 @RunWith(RobolectricTestRunner::class)
@@ -99,6 +103,36 @@ class UnifiedCapsuleUiTest {
             assertNotNull("missing toolbar in ${activity.resources.getResourceEntryName(res)}", toolbar)
             assertTrue(toolbar!!.measuredHeight > 0)
         }
+    }
+
+    @Test
+    fun capsuleLongPressTriggersQuickActionsWithoutChangingSelection() {
+        val activity = createActivity()
+        val tabs = GlassCapsuleTabBar(activity).apply {
+            setTabs(listOf(
+                GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_home, "起始页"),
+                GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_shield, "隐私"),
+                GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_layers, "标签"),
+                GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_grid, "设置")
+            ))
+            measure(
+                View.MeasureSpec.makeMeasureSpec(dp(activity, 340f), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(dp(activity, 62f), View.MeasureSpec.EXACTLY)
+            )
+            layout(0, 0, measuredWidth, measuredHeight)
+        }
+        activity.setContentView(tabs)
+        var longPressed = -1
+        var selected = -1
+        tabs.onTabLongPressed = { longPressed = it }
+        tabs.onTabSelected = { selected = it }
+        val x = tabs.measuredWidth * 5f / 8f
+        tabs.dispatchTouchEvent(MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, x, 10f, 0))
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(600L, TimeUnit.MILLISECONDS)
+        tabs.dispatchTouchEvent(MotionEvent.obtain(0L, 600L, MotionEvent.ACTION_UP, x, 10f, 0))
+        assertEquals(2, longPressed)
+        assertEquals(-1, selected)
+        assertEquals(0, tabs.getSelectedTabPosition())
     }
 
     private fun createActivity(): Activity =

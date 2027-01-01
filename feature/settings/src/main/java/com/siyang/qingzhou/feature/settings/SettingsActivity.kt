@@ -29,10 +29,9 @@ import com.siyang.qingzhou.core.download.DownloadEngine
 import com.siyang.qingzhou.core.privacy.ConsentStore
 import com.siyang.qingzhou.core.privacy.PersonalDataExport
 import com.siyang.qingzhou.core.privacy.PrivacyNotice
-import com.siyang.qingzhou.core.update.UpdateChecker
+import com.siyang.qingzhou.core.update.UpdateUi
 import com.siyang.qingzhou.core.update.UpdateController
 import com.siyang.qingzhou.core.update.UpdateDownloader
-import com.siyang.qingzhou.core.update.UpdateInfo
 import org.json.JSONObject
 import java.io.IOException
 import java.util.Locale
@@ -296,27 +295,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun checkForUpdates(manual: Boolean) {
-        UpdateChecker.checkAsync({ info, networkError ->
-            if (isFinishing || isDestroyed) return@checkAsync
-            prefs.setLastUpdateCheckAt(System.currentTimeMillis())
-            if (info != null) showUpdateDialog(info)
-            else if (manual) {
-                IosToast.show(this, if (networkError) R.string.update_check_failed else R.string.update_no_update)
-            }
-        })
-    }
-
-    private fun showUpdateDialog(info: UpdateInfo) {
-        val notes = info.notes.trim().let { if (it.length > 600) it.substring(0, 600) + "…" else it }
-            .ifEmpty { info.title.ifEmpty { info.version } }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.update_found_title, info.displayVersion()))
-            .setMessage(getString(R.string.update_found_message, info.displayVersion(), notes))
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.update_download_title) { _, _ ->
-                UpdateController.requestUpdate(this, info, prefs)
-            }
-            .show()
+        UpdateUi.checkForUpdates(this, prefs, manual)
     }
 
     private fun showPrivacyReport() {
