@@ -271,8 +271,8 @@ class SettingsActivity : AppCompatActivity() {
             .setTitle(R.string.settings_theme)
             .setSingleChoiceItems(labels, prefs.themeMode()) { dialog, which ->
                 prefs.setThemeMode(which)
-                UiUtils.syncSystemBars(this)
                 UiUtils.applyThemeMode(which)
+                UiUtils.syncSystemBars(this)
                 updateThemeValue()
                 dialog.dismiss()
             }

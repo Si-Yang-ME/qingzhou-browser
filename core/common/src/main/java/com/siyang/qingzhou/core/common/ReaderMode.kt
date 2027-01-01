@@ -58,9 +58,9 @@ object ReaderMode {
         }
         val scale = readerScale.coerceIn(0.75f, 1.5f)
         val theme = if (dark)
-            "body.dark{--bg:#000000;--text:#F2F2F7;--muted:#98989D;--rule:#38383A;}"
+            ":root{color-scheme:dark}body.dark{--bg:#000000;--text:#F2F2F7;--muted:#98989D;--rule:#38383A;}"
         else
-            "body{--bg:#FFFFFF;--text:#1C1C1E;--muted:#6C6C70;--rule:#E5E5EA;}"
+            ":root{color-scheme:light}body{--bg:#FFFFFF;--text:#1C1C1E;--muted:#6C6C70;--rule:#E5E5EA;}"
         val title = extractTitle(html, sourceUrl)
         return "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">" +
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">" +

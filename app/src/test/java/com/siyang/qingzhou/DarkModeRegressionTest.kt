@@ -94,7 +94,10 @@ class DarkModeRegressionTest {
         val decor = activity.window.decorView as FrameLayout
         val host = decor.findViewById<FrameLayout>(com.siyang.qingzhou.core.design.R.id.qz_ios_toast_host)
         assertNotNull("Dynamic Island toast host must be attached", host)
-        assertTrue("toast pill must be visible", host!!.childCount > 0)
+        assertEquals("only one pill after first toast", 1, host!!.childCount)
+        val lp = host.getChildAt(0).layoutParams as FrameLayout.LayoutParams
+        assertTrue("toast must sit below the 12dp status-bar offset",
+            lp.topMargin >= UiUtils.dp(activity, 12f))
         val pill = host.getChildAt(0)
         pill.measure(
             View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.UNSPECIFIED),
@@ -103,6 +106,11 @@ class DarkModeRegressionTest {
         pill.layout(0, 0, pill.measuredWidth, pill.measuredHeight)
         assertTrue("toast pill must have non-zero width", pill.measuredWidth > 0)
         pill.draw(Canvas())
+
+        // A second toast must replace the previous pill instead of stacking on top of it.
+        IosToast.show(activity, "下载完成")
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertEquals("consecutive toasts must not overlap", 1, host.childCount)
     }
 
     private fun createActivity(): Activity =

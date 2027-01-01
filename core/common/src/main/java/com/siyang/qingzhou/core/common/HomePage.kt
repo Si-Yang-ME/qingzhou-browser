@@ -112,11 +112,11 @@ object HomePage {
         val light = ":root{--bg:#F2F2F7;--card:#FFFFFF;--text:#000000;--muted:#6C6C70;" +
             "--primary:#007AFF;--on-primary:#FFFFFF;--outline:#E5E5EA;--field:#E9E9EE;" +
             "--green:#34C759;--reading-bg:#E5F1FF;--reading-fg:#007AFF;" +
-            "--shadow:0 2px 12px rgba(0,0,0,.04);}"
+            "--shadow:0 2px 12px rgba(0,0,0,.04);color-scheme:light}"
         val night = "body.dark{--bg:#000000;--card:#1C1C1E;--text:#FFFFFF;--muted:#98989D;" +
             "--primary:#0A84FF;--on-primary:#FFFFFF;--outline:#38383A;--field:#2C2C2E;" +
             "--green:#30D158;--reading-bg:#1C3A5E;--reading-fg:#0A84FF;" +
-            "--shadow:none;}"
+            "--shadow:none;color-scheme:dark}"
         // 1.3.0: subtle staggered entrance and spring-like press feedback, no scripts.
         val motion = "@keyframes qz-rise{from{opacity:0;transform:translateY(10px) scale(.985)}" +
             "to{opacity:1;transform:none}}" +

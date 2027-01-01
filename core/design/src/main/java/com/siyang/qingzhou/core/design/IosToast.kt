@@ -11,10 +11,13 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import kotlin.math.max
 import kotlin.math.min
 
@@ -34,13 +37,17 @@ object IosToast {
     fun show(context: Context, text: CharSequence) {
         val activity = context as? Activity
         if (activity == null || activity.isFinishing || activity.isDestroyed) {
-            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context.applicationContext, text, Toast.LENGTH_SHORT).show()
             return
         }
         handler.post {
+            if (activity.isFinishing || activity.isDestroyed) {
+                Toast.makeText(activity.applicationContext, text, Toast.LENGTH_SHORT).show()
+                return@post
+            }
             val decor = activity.window.decorView as? FrameLayout
             if (decor == null) {
-                Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity.applicationContext, text, Toast.LENGTH_SHORT).show()
                 return@post
             }
             active?.dismiss()
@@ -56,18 +63,52 @@ object IosToast {
                     FrameLayout.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP
                 ))
+                // Edge-to-edge: always sit below the status bar / display cutout.
+                ViewCompat.setOnApplyWindowInsetsListener(host) { view, insets ->
+                    val top = insets.getInsets(
+                        WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+                    ).top + UiUtils.dp(activity, 12f)
+                    val group = view as? ViewGroup
+                    if (group != null) {
+                        for (i in 0 until group.childCount) {
+                            val child = group.getChildAt(i)
+                            val lp = child.layoutParams as? FrameLayout.LayoutParams ?: continue
+                            if (lp.topMargin != top) {
+                                lp.topMargin = top
+                                child.layoutParams = lp
+                            }
+                        }
+                    }
+                    insets
+                }
+            }
+            // Remove any pill still fading out so consecutive toasts never overlap.
+            while (host.childCount > 0) {
+                val stale = host.getChildAt(0)
+                stale.animate().cancel()
+                host.removeView(stale)
             }
             val pill = PillView(activity, text)
             val lp = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_HORIZONTAL or Gravity.TOP
-            ).apply { topMargin = UiUtils.dp(activity, 12f) }
+            ).apply { topMargin = statusBarTop(activity) + UiUtils.dp(activity, 12f) }
             host.addView(pill, lp)
             active = pill
             pill.animateIn()
             pill.scheduleDismiss()
         }
+    }
+
+    private fun statusBarTop(activity: Activity): Int {
+        val decor = activity.window.decorView
+        val top = ViewCompat.getRootWindowInsets(decor)
+            ?.getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout())
+            ?.top ?: 0
+        if (top > 0) return top
+        val id = activity.resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (id > 0) activity.resources.getDimensionPixelSize(id) else 0
     }
 
     private class PillView(context: Context, private val text: CharSequence) : View(context) {

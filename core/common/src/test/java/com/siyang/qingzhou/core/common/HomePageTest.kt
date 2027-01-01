@@ -4,6 +4,7 @@ package com.siyang.qingzhou.core.common
 import com.siyang.qingzhou.core.common.model.Bookmark
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,9 +35,24 @@ class HomePageTest {
         assertTrue(html.contains("<body class=\"dark\">"))
         assertTrue(html.contains("--reading-bg:#1C3A5E"))
         assertTrue(html.contains("color-scheme:dark"))
+        assertTrue(html.contains(":root{--bg:#F2F2F7"))
+        assertTrue(html.contains("color-scheme:light}"))
         assertFalse("dark start page must not hardcode a light inline background",
             html.contains("style=\"background:#E5F1FF\""))
         assertTrue(HomePage.build(SearchEngine.BING, null, false).contains("name=\"q\""))
+    }
+
+    @Test
+    fun readerModeDeclaresMatchingColorScheme() {
+        val body = "这是一段用于验证阅读器深色模式与色彩方案声明的较长正文内容，长度超过最小提取阈值。"
+        val html = "<html><head><title>示例</title></head><body><p>$body</p><p>$body</p></body></html>"
+        val dark = ReaderMode.toReaderHtml(html, "https://example.com/a", dark = true, readerScale = 1f)
+        val light = ReaderMode.toReaderHtml(html, "https://example.com/a", dark = false, readerScale = 1f)
+        assertNotNull(dark)
+        assertNotNull(light)
+        assertTrue(dark!!.contains(":root{color-scheme:dark}"))
+        assertTrue(dark.contains("<body class=\"dark\">"))
+        assertTrue(light!!.contains(":root{color-scheme:light}"))
     }
 
     @Test
