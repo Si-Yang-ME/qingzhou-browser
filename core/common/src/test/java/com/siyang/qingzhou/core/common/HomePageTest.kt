@@ -32,6 +32,10 @@ class HomePageTest {
         assertTrue(html.contains("action=\"https://www.baidu.com/s\""))
         assertTrue(html.contains("name=\"wd\""))
         assertTrue(html.contains("<body class=\"dark\">"))
+        assertTrue(html.contains("--reading-bg:#1C3A5E"))
+        assertTrue(html.contains("color-scheme:dark"))
+        assertFalse("dark start page must not hardcode a light inline background",
+            html.contains("style=\"background:#E5F1FF\""))
         assertTrue(HomePage.build(SearchEngine.BING, null, false).contains("name=\"q\""))
     }
 

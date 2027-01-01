@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <!-- Apple iOS system palette (dark) -->
+    <!-- Apple iOS dark system palette (iOS 18 / 26 system colors) -->
     <color name="qz_primary">#0A84FF</color>
     <color name="qz_on_primary">#FFFFFF</color>
     <color name="qz_primary_container">#1C3A5E</color>
@@ -17,12 +17,14 @@
     <color name="qz_on_surface_variant">#98989F</color>
     <color name="qz_surface_container">#1C1C1E</color>
     <color name="qz_surface_container_high">#2C2C2E</color>
-    <color name="qz_outline">#38383A</color>
+    <color name="qz_outline">#3A3A3C</color>
     <color name="qz_outline_variant">#2C2C2E</color>
-    <color name="qz_separator">#2C2C2E</color>
-    <color name="qz_bar_bg">#CC1C1C1E</color>
+    <color name="qz_separator">#38383A</color>
+    <color name="qz_bar_bg">#E61C1C1E</color>
     <color name="qz_error">#FF453A</color>
     <color name="qz_on_error">#FFFFFF</color>
+    <color name="qz_green">#30D158</color>
+    <color name="qz_incognito_bar">#2C2C2E</color>
     <color name="qz_window_bg">#000000</color>
     <color name="qz_scrim">#99000000</color>
     <color name="ic_launcher_background">#1C1C1E</color>

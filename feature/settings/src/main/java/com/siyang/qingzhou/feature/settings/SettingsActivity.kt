@@ -8,8 +8,8 @@ import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebViewDatabase
+import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -17,6 +17,7 @@ import com.siyang.qingzhou.core.common.SearchEngine
 import com.siyang.qingzhou.core.data.BrowserDatabase
 import com.siyang.qingzhou.core.data.LibraryBackupIO
 import com.siyang.qingzhou.core.data.Prefs
+import com.siyang.qingzhou.core.design.IosToast
 import com.siyang.qingzhou.core.design.GlassSwitch
 import com.siyang.qingzhou.core.design.GlassToolbar
 import com.siyang.qingzhou.core.design.AdaptiveWindow
@@ -50,11 +51,11 @@ class SettingsActivity : AppCompatActivity() {
         if (uri == null) return@registerForActivityResult
         try {
             val count = LibraryBackupIO.exportToUri(this, BrowserDatabase.getInstance(this), uri)
-            Toast.makeText(this, getString(R.string.toast_library_exported, count), Toast.LENGTH_SHORT).show()
+            IosToast.show(this, getString(R.string.toast_library_exported, count))
         } catch (_: IOException) {
-            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_library_invalid)
         } catch (_: SecurityException) {
-            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_library_invalid)
         }
     }
 
@@ -65,14 +66,14 @@ class SettingsActivity : AppCompatActivity() {
         try {
             val count = LibraryBackupIO.importFromUri(this, BrowserDatabase.getInstance(this), uri)
             if (count == null) {
-                Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.toast_library_invalid)
             } else {
-                Toast.makeText(this, getString(R.string.toast_library_imported, count), Toast.LENGTH_SHORT).show()
+                IosToast.show(this, getString(R.string.toast_library_imported, count))
             }
         } catch (_: IOException) {
-            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_library_invalid)
         } catch (_: SecurityException) {
-            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_library_invalid)
         }
     }
 
@@ -102,10 +103,10 @@ class SettingsActivity : AppCompatActivity() {
             contentResolver.openOutputStream(uri)?.use { out ->
                 out.write(payload.toString(2).toByteArray(Charsets.UTF_8))
             } ?: throw IOException("cannot open output")
-            Toast.makeText(this, getString(R.string.toast_data_exported,
-                bookmarks.size + history.size + reading.size + downloads.size), Toast.LENGTH_SHORT).show()
+            IosToast.show(this, getString(R.string.toast_data_exported,
+                bookmarks.size + history.size + reading.size + downloads.size))
         } catch (_: Exception) {
-            Toast.makeText(this, R.string.toast_data_export_failed, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_data_export_failed)
         }
     }
 
@@ -119,7 +120,22 @@ class SettingsActivity : AppCompatActivity() {
         )
 
         prefs = Prefs(this)
-        findViewById<GlassToolbar>(R.id.toolbar)?.setNavigationOnClickListener { finish() }
+        val toolbar = findViewById<GlassToolbar>(R.id.toolbar)
+        toolbar?.setNavigationOnClickListener { finish() }
+        // iOS Large Title collapses into the navigation bar as the user scrolls down.
+        val largeTitle = findViewById<View>(R.id.settings_large_title)
+        val scroll = findViewById<ScrollView>(R.id.settings_scroll)
+        val collapsePx = UiUtils.dp(this, 72f).coerceAtLeast(1)
+        var collapsed = false
+        scroll?.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            val progress = (scrollY.toFloat() / collapsePx).coerceIn(0f, 1f)
+            largeTitle?.alpha = 1f - progress
+            val shouldCollapse = progress > 0.5f
+            if (shouldCollapse != collapsed) {
+                collapsed = shouldCollapse
+                toolbar?.setTitle(if (collapsed) getString(R.string.settings_title) else "")
+            }
+        }
         findViewById<View>(R.id.watch_back)?.setOnClickListener { finish() }
 
         searchEngineValue = findViewById(R.id.value_search_engine)
@@ -255,6 +271,7 @@ class SettingsActivity : AppCompatActivity() {
             .setTitle(R.string.settings_theme)
             .setSingleChoiceItems(labels, prefs.themeMode()) { dialog, which ->
                 prefs.setThemeMode(which)
+                UiUtils.syncSystemBars(this)
                 UiUtils.applyThemeMode(which)
                 updateThemeValue()
                 dialog.dismiss()
@@ -284,9 +301,7 @@ class SettingsActivity : AppCompatActivity() {
             prefs.setLastUpdateCheckAt(System.currentTimeMillis())
             if (info != null) showUpdateDialog(info)
             else if (manual) {
-                Toast.makeText(this,
-                    if (networkError) R.string.update_check_failed else R.string.update_no_update,
-                    Toast.LENGTH_SHORT).show()
+                IosToast.show(this, if (networkError) R.string.update_check_failed else R.string.update_no_update)
             }
         })
     }
@@ -333,7 +348,7 @@ class SettingsActivity : AppCompatActivity() {
             clearHttpAuthUsernamePassword()
         }
         prefs.bumpDataResetVersion()
-        Toast.makeText(this, R.string.settings_clear_done, Toast.LENGTH_SHORT).show()
+        IosToast.show(this, R.string.settings_clear_done)
     }
 
     private fun exportPersonalData() {
@@ -370,7 +385,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         prefs.clearPersonalData()
         prefs.bumpDataResetVersion()
-        Toast.makeText(this, R.string.toast_data_deleted, Toast.LENGTH_LONG).show()
+        IosToast.show(this, R.string.toast_data_deleted)
         startActivity(ConsentActivity.intent(this))
         finish()
     }

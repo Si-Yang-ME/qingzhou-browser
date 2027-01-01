@@ -98,6 +98,9 @@ class GlassIconButton @JvmOverloads constructor(
         invalidate()
     }
 
+    /** Read-only access to the current icon drawable (for tint verification and tooling). */
+    val iconDrawable: Drawable? get() = icon
+
     fun setCircular(value: Boolean) {
         circular = value
         invalidate()
@@ -110,12 +113,10 @@ class GlassIconButton @JvmOverloads constructor(
 
     private fun applyTint() {
         val d = icon ?: return
-        val c = tintColor
-        if (c != null && c != Color.TRANSPARENT) {
-            d.colorFilter = PorterDuffColorFilter(c, PorterDuff.Mode.SRC_IN)
-        } else {
-            d.clearColorFilter()
-        }
+        // Default to the theme foreground so monochrome icons stay visible in dark mode.
+        val c = tintColor?.takeIf { it != Color.TRANSPARENT }
+            ?: GlassTokens.resolveOnSurface(context)
+        d.colorFilter = PorterDuffColorFilter(c, PorterDuff.Mode.SRC_IN)
     }
 
     override fun setEnabled(enabled: Boolean) {
@@ -221,6 +222,7 @@ class GlassIconButton @JvmOverloads constructor(
 
         val d = icon
         if (d != null) {
+            applyTint()
             val size = min(w - paddingLeft - paddingRight, h - paddingTop - paddingBottom)
                 .coerceAtLeast(8f)
             val left = (w - size) / 2f

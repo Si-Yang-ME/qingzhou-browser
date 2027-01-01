@@ -15,7 +15,6 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -26,6 +25,7 @@ import com.siyang.qingzhou.core.common.model.HistoryItem
 import com.siyang.qingzhou.core.common.model.LibraryItem
 import com.siyang.qingzhou.core.data.BrowserDatabase
 import com.siyang.qingzhou.core.data.Prefs
+import com.siyang.qingzhou.core.design.IosToast
 import com.siyang.qingzhou.core.design.GlassButton
 import com.siyang.qingzhou.core.design.GlassTabBar
 import com.siyang.qingzhou.core.design.GlassToolbar
@@ -58,7 +58,7 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
         runOnUiThread {
             if (TAB_DOWNLOADS == currentTab) loadData()
             if (task.state == DownloadState.COMPLETED) {
-                Toast.makeText(this, getString(R.string.toast_download_complete, task.fileName), Toast.LENGTH_SHORT).show()
+                IosToast.show(this, getString(R.string.toast_download_complete, task.fileName))
             }
         }
     }
@@ -259,7 +259,7 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
             return
         }
         if (!UrlUtils.isWebUrl(item.url)) {
-            Toast.makeText(this, R.string.toast_url_empty, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_url_empty)
             return
         }
         setResult(Activity.RESULT_OK, Intent().apply {
@@ -275,7 +275,7 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
             LibraryItem.TYPE_HISTORY -> database.removeHistoryById(item.id)
             LibraryItem.TYPE_READ_LATER -> {
                 database.removeReadingItemById(item.id)
-                Toast.makeText(this, R.string.toast_read_later_removed, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.toast_read_later_removed)
             }
             LibraryItem.TYPE_DOWNLOAD -> downloadEngine.delete(item.id, removeFile = true)
         }
@@ -307,7 +307,7 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
             .setPositiveButton(R.string.action_done) { _, _ ->
                 val url = urlInput.text.toString().trim()
                 if (!UrlUtils.isWebUrl(url)) {
-                    Toast.makeText(this, R.string.toast_invalid_url, Toast.LENGTH_SHORT).show()
+                    IosToast.show(this, R.string.toast_invalid_url)
                     return@setPositiveButton
                 }
                 var title = titleInput.text.toString().trim()
@@ -321,7 +321,7 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
 
     override fun onRemoveDownloadRecord(item: LibraryItem) {
         downloadEngine.delete(item.id, removeFile = false)
-        Toast.makeText(this, R.string.toast_download_record_removed, Toast.LENGTH_SHORT).show()
+        IosToast.show(this, R.string.toast_download_record_removed)
         loadData()
     }
 
@@ -330,7 +330,7 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
         if (item.url.isEmpty()) return
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(item.title, item.url))
-        Toast.makeText(this, R.string.toast_copy, Toast.LENGTH_SHORT).show()
+        IosToast.show(this, R.string.toast_copy)
     }
 
     /** Reuses or restarts an existing in-app download task. */
@@ -339,9 +339,9 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
         val enqueued = if (task != null) downloadEngine.retry(task.id)
         else downloadEngine.enqueue(item.url, item.title, item.mime)
         if (enqueued == null) {
-            Toast.makeText(this, R.string.toast_download_failed, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_download_failed)
         } else {
-            Toast.makeText(this, R.string.toast_redownload_started, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_redownload_started)
             loadData()
         }
     }
@@ -353,7 +353,7 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
             .setNegativeButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.action_clear) { _, _ ->
                 database.clearHistory()
-                Toast.makeText(this, R.string.history_clear_done, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.history_clear_done)
                 loadData()
             }
             .show()
@@ -362,25 +362,25 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
     private fun openDownload(item: LibraryItem) {
         val task = downloadEngine.findById(item.id)
         if (task == null) {
-            Toast.makeText(this, R.string.toast_download_not_found, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_download_not_found)
             return
         }
         when (task.state) {
             DownloadState.QUEUED, DownloadState.DOWNLOADING -> {
                 downloadEngine.pause(task.id)
-                Toast.makeText(this, R.string.download_status_paused, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.download_status_paused)
             }
             DownloadState.PAUSED -> {
                 downloadEngine.resume(task.id)
-                Toast.makeText(this, R.string.download_status_running, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.download_status_running)
             }
             DownloadState.FAILED, DownloadState.CANCELLED -> {
                 downloadEngine.retry(task.id)
-                Toast.makeText(this, R.string.download_status_running, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.download_status_running)
             }
             DownloadState.COMPLETED -> {
                 if (!downloadEngine.open(this, task)) {
-                    Toast.makeText(this, R.string.toast_no_app_for_file, Toast.LENGTH_SHORT).show()
+                    IosToast.show(this, R.string.toast_no_app_for_file)
                 }
             }
         }

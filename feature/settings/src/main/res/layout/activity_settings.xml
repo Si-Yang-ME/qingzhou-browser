@@ -16,6 +16,7 @@
         app:gztTitle="" />
 
     <ScrollView
+        android:id="@+id/settings_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -34,6 +35,7 @@
             android:paddingBottom="32dp">
 
             <TextView
+                android:id="@+id/settings_large_title"
                 style="@style/Widget.Qingzhou.LargeTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

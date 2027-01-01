@@ -7,6 +7,8 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -195,7 +197,7 @@ class GlassButton @JvmOverloads constructor(
             val s = iconW
             val top = (h - s) / 2f
             d.setBounds(startX.toInt(), top.toInt(), (startX + s).toInt(), (top + s).toInt())
-            if (tone == GlassTokens.TONE_PROMINENT) d.colorFilter = null
+            d.colorFilter = PorterDuffColorFilter(baseColor, PorterDuff.Mode.SRC_IN)
             d.draw(canvas)
         }
         if (label.isNotEmpty()) {

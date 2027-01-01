@@ -58,21 +58,22 @@ object AdaptiveWindow {
     /** Returns the profile after binding dynamic insets; call again on configuration changes. */
     @JvmStatic
     fun apply(activity: Activity, root: View): DeviceProfile {
+        UiUtils.applyEdgeToEdge(activity)
         val profile = profileOf(activity)
-        val baseLeft = root.paddingLeft
-        val baseTop = root.paddingTop
-        val baseRight = root.paddingRight
-        val baseBottom = root.paddingBottom
+        // Store the original padding once so configuration changes never accumulate insets.
+        val base = root.getTag(R.id.qz_insets_base_padding) as? IntArray
+            ?: intArrayOf(root.paddingLeft, root.paddingTop, root.paddingRight, root.paddingBottom)
+                .also { root.setTag(R.id.qz_insets_base_padding, it) }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             val roundPad = GlassTokens.dp(activity, if (profileOf(activity).horizontalPaddingDp >= 12) 6f else 2f).toInt()
             view.setPadding(
-                baseLeft + bars.left + roundPad,
-                baseTop + bars.top,
-                baseRight + bars.right + roundPad,
-                baseBottom + bars.bottom
+                base[0] + bars.left + roundPad,
+                base[1] + bars.top,
+                base[2] + bars.right + roundPad,
+                base[3] + bars.bottom
             )
             insets
         }

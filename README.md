@@ -2,7 +2,7 @@
 
 一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + 自绘液态玻璃 View + 系统 WebView**，采用 iOS 26 Liquid Glass 风格视觉语言（通透折射、镜面高光、双层描边、胶囊控件与 iOS 系统色），全部可见控件本地自绘、零标准控件外观，一套代码覆盖手机、折叠屏、平板、手表及各类异形屏幕。
 
-当前版本：**1.3.8**（`versionCode=9`，最终版本），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
+当前版本：**1.3.9**（`versionCode=10`），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
 
 ![轻舟浏览器多端界面预览](docs/ui-preview.png)
 
@@ -61,6 +61,17 @@
 - **幂等更新状态机**：同一版本已校验通过的缓存 APK 再次点击**直接安装**，绝不重复下载；下载中重复点击复用同一个进度窗口；状态持久化，进程重启后可恢复待安装状态，被强杀的半成品状态会被安全清理。
 - **安装权限引导**：缺少“安装未知应用”权限时打开系统设置，返回后自动继续安装；经 `FileProvider` 拉起系统安装器。
 - **严格信任边界**：APK 与 `.sha256` 仅接受 `https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/<tag>/qingzhou-browser-<tag>.apk` 形式的本项目 Release 资产，拒绝查询参数、路径穿越、外部域名与明文 HTTP。
+
+### 1.3.9 Apple 视觉精修与深色模式全覆盖
+
+| 类别 | 变更内容 |
+| --- | --- |
+| 深色模式全覆盖 | 修复 `AdaptiveWindow.apply` 从未真正启用 edge-to-edge 与主题化系统栏的问题：状态栏/导航栏透明、图标随昼夜自动切换为深色/浅色，并支持主题切换即时刷新；修复 `AdaptiveWindow` 重复调用导致系统栏 inset 累加的 bug |
+| 深色资源冲突 | 删除与 `values/`、`values-night/` 冲突的冗余根目录 `res/colors.xml`，统一为 Apple iOS 18/26 标准系统色板；窗口背景改为 Apple 中性深浅渐变（`#F5F5F7→#E9E9EE` / `#000000→#121214`），无痕横幅与胶囊改为主题色 |
+| 深色图标覆盖 | `GlassIconButton` 与 `GlassButton` 在未显式指定 tint 时默认按主题前景色着色，修复 22 个单色图标在深色模式下保持黑色、几乎不可见的遗漏；`GlassTabBar` 选中文字改为随滑块平滑过渡 |
+| 起始页深色 | 移除「稍后阅读」内联浅蓝背景，改为随昼夜切换的 `--reading-bg` / `--reading-fg` 变量，并为表单控件声明 `color-scheme` |
+| Apple 视觉精修 | `GlassPainter` 改为 Apple 连续曲率圆角（每角两段三次贝塞尔）与更精确的深色液态玻璃材质，修复 `TONE_PROMINENT` 冗余三元；设置页实现 iOS 大标题随滚动折叠进导航栏；全应用 75 处系统 Toast 替换为自绘「动态岛」玻璃胶囊通知，深浅色均完整覆盖 |
+| 回归检验 | 新增 `DarkModeRegressionTest`：验证 Apple 深色色板、edge-to-edge 与 inset 幂等、深色图标着色、动态岛胶囊绘制；扩展 `HomePageTest` 断言深色无浅色内联样式；全部单测与 Lint 通过 |
 
 ### 1.3.8 最终版：GPL-3.0 开源与欧盟 GDPR / ePrivacy 合规
 
@@ -311,9 +322,9 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 | 检查项 | 结果 |
 | --- | --- |
-| `test` | **32 个测试套件、176 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
+| `test` | **34 个测试套件、184 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
 | `lint` | **0 Error** |
-| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.3.8`（`versionCode 9`） |
+| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `efed432dd36e1eaddb6c4374877ef34429fede12c6339bd1e36da496346f56a1`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.3.9`（`versionCode 10`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
 | 更新链路实测 | 已实测 `latest` API、Releases 列表 API、公开 Atom Feed 与 Release APK 的 HEAD 可达性 |
 
 单元测试覆盖：
@@ -344,7 +355,7 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 ## 资料来源
 
-- `gradle.properties:8-9`：版本真源 `qzVersionName=1.3.8`、`qzVersionCode=9`
+- `gradle.properties:8-9`：版本真源 `qzVersionName=1.3.9`、`qzVersionCode=10`
 - `settings.gradle`：12 个 Gradle 模块清单
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateChecker.kt:23-190`：多通道更新检查、Atom 备用通道与资产信任规则
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateDownloader.kt:15-137`：应用内下载、断点续传与完整性校验

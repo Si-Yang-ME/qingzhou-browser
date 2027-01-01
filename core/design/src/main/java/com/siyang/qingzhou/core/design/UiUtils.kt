@@ -7,13 +7,9 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.util.TypedValue
-import android.view.View
 import android.view.Window
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.graphics.Insets
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -22,8 +18,9 @@ import java.util.Locale
 /** Shared UI helpers: edge-to-edge insets, theme-aware system bars, formatting. */
 object UiUtils {
 
+    /** Enables true edge-to-edge rendering and theme-aware translucent system bars. */
     @JvmStatic
-    fun applyEdgeToEdge(activity: Activity, root: View) {
+    fun applyEdgeToEdge(activity: Activity) {
         val window: Window = activity.window
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
@@ -31,27 +28,19 @@ object UiUtils {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
+        syncSystemBars(activity)
+    }
 
+    /** Refreshes status/navigation bar icon contrast after a day/night theme switch. */
+    @JvmStatic
+    fun syncSystemBars(activity: Activity) {
+        val window = activity.window
         val light = !isNightMode(activity)
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.isAppearanceLightStatusBars = light
         controller.isAppearanceLightNavigationBars = light
-
-        val baseLeft = root.paddingLeft
-        val baseTop = root.paddingTop
-        val baseRight = root.paddingRight
-        val baseBottom = root.paddingBottom
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            view.setPadding(
-                baseLeft + bars.left, baseTop + bars.top,
-                baseRight + bars.right, baseBottom + bars.bottom
-            )
-            insets
-        }
-        ViewCompat.requestApplyInsets(root)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
     /** 0 = follow system, 1 = light, 2 = dark. */

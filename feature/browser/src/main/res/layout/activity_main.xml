@@ -11,7 +11,7 @@
         android:id="@+id/incognito_banner"
         android:layout_width="match_parent"
         android:layout_height="36dp"
-        android:background="#FF3C3C3E"
+        android:background="@color/qz_incognito_bar"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="14dp"

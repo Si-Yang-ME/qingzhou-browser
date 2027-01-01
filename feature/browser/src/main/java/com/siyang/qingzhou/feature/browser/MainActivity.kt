@@ -57,7 +57,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -80,6 +79,7 @@ import com.siyang.qingzhou.core.data.BrowserDatabase
 import com.siyang.qingzhou.core.data.LibraryBackupIO
 import com.siyang.qingzhou.core.data.Prefs
 import com.siyang.qingzhou.core.privacy.ConsentStore
+import com.siyang.qingzhou.core.design.IosToast
 import com.siyang.qingzhou.core.design.AdaptiveWindow
 import com.siyang.qingzhou.core.design.GlassButton
 import com.siyang.qingzhou.core.design.GlassIconButton
@@ -218,11 +218,11 @@ class MainActivity : AppCompatActivity() {
         if (uri == null) return@registerForActivityResult
         try {
             val count = LibraryBackupIO.exportToUri(this, database, uri)
-            Toast.makeText(this, getString(R.string.toast_library_exported, count), Toast.LENGTH_SHORT).show()
+            IosToast.show(this, getString(R.string.toast_library_exported, count))
         } catch (_: IOException) {
-            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_library_invalid)
         } catch (_: SecurityException) {
-            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_library_invalid)
         }
     }
 
@@ -233,16 +233,16 @@ class MainActivity : AppCompatActivity() {
         try {
             val count = LibraryBackupIO.importFromUri(this, database, uri)
             if (count == null) {
-                Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.toast_library_invalid)
                 return@registerForActivityResult
             }
-            Toast.makeText(this, getString(R.string.toast_library_imported, count), Toast.LENGTH_SHORT).show()
+            IosToast.show(this, getString(R.string.toast_library_imported, count))
             current?.let { tab -> if (tab.home) loadInto(tab, UrlUtils.HOME) }
             renderSidePanel()
         } catch (_: IOException) {
-            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_library_invalid)
         } catch (_: SecurityException) {
-            Toast.makeText(this, R.string.toast_library_invalid, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_library_invalid)
         }
     }
 
@@ -335,6 +335,7 @@ class MainActivity : AppCompatActivity() {
         prefs.syncConsent()
         UpdateController.resumePending(this, prefs)
         val night = UiUtils.isNightMode(this)
+        UiUtils.syncSystemBars(this)
         if (night != appliedNightMode) {
             appliedNightMode = night
             for (tab in tabs) {
@@ -783,7 +784,7 @@ class MainActivity : AppCompatActivity() {
         PullToRefresh(web, progressBar, enabled = {
             tab === current && !tab.home && !tab.reader
         }) {
-            Toast.makeText(this, R.string.toast_pull_refresh, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_pull_refresh)
             reloadCurrent()
         }
         web.setOnLongClickListener {
@@ -800,7 +801,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun newTab(url: String?, select: Boolean): BrowserTab? {
         if (tabs.size >= MAX_TABS) {
-            Toast.makeText(this, getString(R.string.max_tabs_reached, MAX_TABS), Toast.LENGTH_SHORT).show()
+            IosToast.show(this, getString(R.string.max_tabs_reached, MAX_TABS))
             return null
         }
         val tab = createTab(url ?: UrlUtils.HOME, null)
@@ -815,7 +816,7 @@ class MainActivity : AppCompatActivity() {
     /** Creates a blank, already-loaded tab used as the target of a user-gesture popup window. */
     private fun createPopupTab(): BrowserTab? {
         if (tabs.size >= MAX_TABS) {
-            Toast.makeText(this, getString(R.string.max_tabs_reached, MAX_TABS), Toast.LENGTH_SHORT).show()
+            IosToast.show(this, getString(R.string.max_tabs_reached, MAX_TABS))
             return null
         }
         val tab = createTab("about:blank", null)
@@ -908,7 +909,7 @@ class MainActivity : AppCompatActivity() {
         tab.destroy()
         if (wasCurrent) {
             current = null
-            Toast.makeText(this, R.string.toast_renderer_recovered, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_renderer_recovered)
             if (tabs.isEmpty()) {
                 val home = createTab(UrlUtils.HOME, null)
                 tabs.add(home)
@@ -1120,7 +1121,7 @@ class MainActivity : AppCompatActivity() {
         val bar = urlBar ?: return
         val normalized = UrlUtils.normalizeInput(bar.text.toString(), prefs.searchEngine())
         if (normalized == null) {
-            Toast.makeText(this, R.string.toast_url_empty, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_url_empty)
             return
         }
         bar.clearFocus()
@@ -1145,16 +1146,16 @@ class MainActivity : AppCompatActivity() {
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
         val raw = clipboard?.primaryClip?.getItemAt(0)?.text?.toString()?.trim().orEmpty()
         if (raw.isEmpty()) {
-            Toast.makeText(this, R.string.toast_clipboard_empty, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_clipboard_empty)
             return
         }
         val normalized = UrlUtils.normalizeInput(raw, prefs.searchEngine())
         if (normalized == null) {
-            Toast.makeText(this, R.string.toast_url_empty, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_url_empty)
             return
         }
         if (UrlUtils.hasScheme(raw) && !UrlUtils.isWebUrl(normalized)) {
-            Toast.makeText(this, R.string.toast_paste_blocked, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_paste_blocked)
             return
         }
         navigateToUrl(normalized)
@@ -1221,7 +1222,7 @@ class MainActivity : AppCompatActivity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val normalized = UrlUtils.normalizeInput(input.text.toString(), prefs.searchEngine())
                 if (normalized == null) {
-                    Toast.makeText(this, R.string.toast_url_empty, Toast.LENGTH_SHORT).show()
+                    IosToast.show(this, R.string.toast_url_empty)
                     return@setOnClickListener
                 }
                 dialog.dismiss()
@@ -1298,7 +1299,7 @@ class MainActivity : AppCompatActivity() {
         selectTab(tab, true)
         updateTabCountBadge()
         updateIncognitoUi()
-        Toast.makeText(this, R.string.toast_incognito_entered, Toast.LENGTH_SHORT).show()
+        IosToast.show(this, R.string.toast_incognito_entered)
     }
 
     private fun exitIncognito() {
@@ -1317,7 +1318,7 @@ class MainActivity : AppCompatActivity() {
         applyPrefsIfChanged()
         openSavedTabs(null)
         updateIncognitoUi()
-        Toast.makeText(this, R.string.toast_incognito_exited, Toast.LENGTH_SHORT).show()
+        IosToast.show(this, R.string.toast_incognito_exited)
     }
 
     private fun destroyAllTabs() {
@@ -1343,7 +1344,7 @@ class MainActivity : AppCompatActivity() {
     private fun toggleReaderMode() {
         val tab = current
         if (tab == null || tab.home || !UrlUtils.isWebUrl(tab.url)) {
-            Toast.makeText(this, R.string.reader_unavailable, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.reader_unavailable)
             return
         }
         if (tab.reader) {
@@ -1369,7 +1370,7 @@ class MainActivity : AppCompatActivity() {
                 html, origin, UiUtils.isNightMode(this), prefs.readerScale()
             )
             if (readerHtml == null) {
-                Toast.makeText(this, R.string.reader_unavailable, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.reader_unavailable)
                 return@evaluateJavascript
             }
             tab.reader = true
@@ -1411,20 +1412,20 @@ class MainActivity : AppCompatActivity() {
 
     private fun addToReadingList() {
         if (incognito) {
-            Toast.makeText(this, R.string.incognito_save_unsupported, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.incognito_save_unsupported)
             return
         }
         val tab = current
         if (tab == null || !hasShareablePage()) {
-            Toast.makeText(this, R.string.toast_no_share_url, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_no_share_url)
             return
         }
         if (database.isReadingItem(tab.url)) {
-            Toast.makeText(this, R.string.toast_read_later_exists, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_read_later_exists)
             return
         }
         database.addReadingItem(tab.displayTitle(), tab.url)
-        Toast.makeText(this, R.string.toast_read_later_added, Toast.LENGTH_SHORT).show()
+        IosToast.show(this, R.string.toast_read_later_added)
         if (tab.home) loadInto(tab, UrlUtils.HOME)
     }
 
@@ -1446,18 +1447,18 @@ class MainActivity : AppCompatActivity() {
     private fun printCurrent() {
         val tab = current
         if (tab == null || tab.reader || !tab.loaded) {
-            Toast.makeText(this, R.string.toast_print_failed, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_print_failed)
             return
         }
         val manager = getSystemService(PRINT_SERVICE) as? PrintManager
         if (manager == null) {
-            Toast.makeText(this, R.string.toast_print_failed, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_print_failed)
             return
         }
         try {
             manager.print(tab.displayTitle(), tab.webView.createPrintDocumentAdapter(tab.displayTitle()), null)
         } catch (_: RuntimeException) {
-            Toast.makeText(this, R.string.toast_print_failed, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_print_failed)
         }
     }
 
@@ -1515,7 +1516,7 @@ class MainActivity : AppCompatActivity() {
                     tab.webView.clearHistory()
                     tab.webView.clearFormData()
                 }
-                Toast.makeText(this, R.string.toast_site_data_cleared, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.toast_site_data_cleared)
                 reloadCurrent()
             }
             .show()
@@ -1596,7 +1597,7 @@ class MainActivity : AppCompatActivity() {
     private fun copyText(value: String, toastRes: Int) {
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText("", value))
-        Toast.makeText(this, toastRes, Toast.LENGTH_SHORT).show()
+        IosToast.show(this, toastRes)
     }
 
     private fun shareUrl(url: String) {
@@ -1607,7 +1608,7 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivity(Intent.createChooser(send, getString(R.string.action_share)))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.toast_no_app, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_no_app)
         }
     }
 
@@ -1623,12 +1624,12 @@ class MainActivity : AppCompatActivity() {
     private fun copyCurrentLink() {
         val tab = current
         if (tab == null || !hasShareablePage()) {
-            Toast.makeText(this, R.string.toast_no_share_url, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_no_share_url)
             return
         }
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(tab.displayTitle(), tab.url))
-        Toast.makeText(this, R.string.toast_copy, Toast.LENGTH_SHORT).show()
+        IosToast.show(this, R.string.toast_copy)
     }
 
     private fun checkForUpdates(manual: Boolean) {
@@ -1638,9 +1639,7 @@ class MainActivity : AppCompatActivity() {
             prefs.setLastUpdateCheckAt(System.currentTimeMillis())
             if (info != null) showUpdateDialog(info)
             else if (manual) {
-                Toast.makeText(this,
-                    if (networkError) R.string.update_check_failed else R.string.update_no_update,
-                    Toast.LENGTH_SHORT).show()
+                IosToast.show(this, if (networkError) R.string.update_check_failed else R.string.update_no_update)
             }
         })
     }
@@ -1661,7 +1660,7 @@ class MainActivity : AppCompatActivity() {
     private fun shareCurrent() {
         val tab = current
         if (tab == null || !hasShareablePage()) {
-            Toast.makeText(this, R.string.toast_no_share_url, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_no_share_url)
             return
         }
         val send = Intent(Intent.ACTION_SEND).apply {
@@ -1672,40 +1671,40 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivity(Intent.createChooser(send, getString(R.string.action_share)))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.toast_no_app, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_no_app)
         }
     }
 
     private fun openCurrentExternally() {
         val tab = current
         if (tab == null || !hasShareablePage()) {
-            Toast.makeText(this, R.string.toast_no_share_url, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_no_share_url)
             return
         }
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(tab.url)))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.toast_no_external_browser, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_no_external_browser)
         }
     }
 
     private fun toggleBookmark() {
         if (incognito) {
-            Toast.makeText(this, R.string.incognito_save_unsupported, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.incognito_save_unsupported)
             return
         }
         val tab = current
         if (tab == null || tab.home || !UrlUtils.isWebUrl(tab.url)) {
-            Toast.makeText(this, R.string.bookmark_home_unsupported, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.bookmark_home_unsupported)
             return
         }
         val exists = database.isBookmarked(tab.url)
         if (exists) {
             database.removeBookmark(tab.url)
-            Toast.makeText(this, R.string.bookmark_removed, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.bookmark_removed)
         } else {
             database.addBookmark(tab.displayTitle(), tab.url)
-            Toast.makeText(this, R.string.bookmark_added, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.bookmark_added)
         }
         updateBookmarkUi(animate = true)
         renderSidePanel()
@@ -1813,7 +1812,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleDownload(url: String?, userAgent: String?, contentDisposition: String?, mimeType: String?) {
         if (!DownloadRules.isAllowedUrl(url)) {
-            Toast.makeText(this, R.string.toast_download_unsupported, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_download_unsupported)
             return
         }
         val engine = DownloadEngine.get(this)
@@ -1821,10 +1820,9 @@ class MainActivity : AppCompatActivity() {
         val name = DownloadRules.guessFileName(url!!, contentDisposition, mimeType)
         val task = engine.enqueue(url, fileName = name, mimeType = mimeType)
         if (task == null) {
-            Toast.makeText(this, R.string.toast_download_failed, Toast.LENGTH_SHORT).show()
+            IosToast.show(this, R.string.toast_download_failed)
         } else {
-            Toast.makeText(this, getString(R.string.toast_download_started, task.fileName),
-                Toast.LENGTH_SHORT).show()
+            IosToast.show(this, getString(R.string.toast_download_started, task.fileName))
         }
     }
 
@@ -1946,7 +1944,7 @@ class MainActivity : AppCompatActivity() {
                 showError(tab.error!!)
                 updateNavButtons()
                 refreshTabsSheet()
-                Toast.makeText(this, R.string.error_ssl_toast, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.error_ssl_toast)
             }
         }
     }
@@ -2022,13 +2020,13 @@ class MainActivity : AppCompatActivity() {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
             } catch (_: ActivityNotFoundException) {
-                Toast.makeText(this, R.string.toast_no_app, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.toast_no_app)
             } catch (_: SecurityException) {
-                Toast.makeText(this, R.string.toast_no_app, Toast.LENGTH_SHORT).show()
+                IosToast.show(this, R.string.toast_no_app)
             }
             return true
         }
-        Toast.makeText(this, R.string.toast_blocked_scheme, Toast.LENGTH_SHORT).show()
+        IosToast.show(this, R.string.toast_blocked_scheme)
         return true
     }
 
@@ -2136,7 +2134,7 @@ class MainActivity : AppCompatActivity() {
 
         override fun onPermissionRequest(request: PermissionRequest?) {
             request?.deny()
-            Toast.makeText(this@MainActivity, R.string.toast_js_permission_denied, Toast.LENGTH_SHORT).show()
+            IosToast.show(this@MainActivity, R.string.toast_js_permission_denied)
         }
 
         override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {

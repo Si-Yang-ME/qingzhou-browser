@@ -66,7 +66,7 @@ object HomePage {
             "<span class=\"recent-arrow\">›</span></a>"
 
         val readingCard = "<a class=\"privacy\" href=\"qingzhou://read_later\">" +
-            "<span class=\"privacy-icon\" style=\"background:#E5F1FF\">${bookSvg()}</span>" +
+            "<span class=\"privacy-icon reading-icon\">${bookSvg()}</span>" +
             "<span class=\"privacy-copy\"><span class=\"privacy-title\">稍后阅读</span>" +
             "<span class=\"privacy-desc\">$readingCount 篇已保存的网页</span></span>" +
             "<span class=\"recent-arrow\">›</span></a>"
@@ -105,15 +105,17 @@ object HomePage {
             "<path d=\"M12 2L4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z\"/></svg>"
 
     private fun bookSvg(): String =
-        "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"#007AFF\">" +
+        "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\">" +
             "<path d=\"M12 5.5C10 4 7 3.5 3 4v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V4c-4-.5-7 0-9 1.5z\"/></svg>"
 
     private fun css(dark: Boolean): String {
         val light = ":root{--bg:#F2F2F7;--card:#FFFFFF;--text:#000000;--muted:#6C6C70;" +
             "--primary:#007AFF;--on-primary:#FFFFFF;--outline:#E5E5EA;--field:#E9E9EE;" +
+            "--green:#34C759;--reading-bg:#E5F1FF;--reading-fg:#007AFF;" +
             "--shadow:0 2px 12px rgba(0,0,0,.04);}"
         val night = "body.dark{--bg:#000000;--card:#1C1C1E;--text:#FFFFFF;--muted:#98989D;" +
             "--primary:#0A84FF;--on-primary:#FFFFFF;--outline:#38383A;--field:#2C2C2E;" +
+            "--green:#30D158;--reading-bg:#1C3A5E;--reading-fg:#0A84FF;" +
             "--shadow:none;}"
         // 1.3.0: subtle staggered entrance and spring-like press feedback, no scripts.
         val motion = "@keyframes qz-rise{from{opacity:0;transform:translateY(10px) scale(.985)}" +
@@ -153,8 +155,11 @@ object HomePage {
             ".cards{display:grid;gap:10px}" +
             ".privacy{display:flex;align-items:center;gap:13px;padding:14px 16px;border-radius:14px;" +
             "background:var(--card);text-decoration:none;color:var(--text);box-shadow:var(--shadow)}" +
-            ".privacy-icon{flex:none;width:38px;height:38px;border-radius:11px;background:#34C759;" +
+            ".privacy-icon{flex:none;width:38px;height:38px;border-radius:11px;background:var(--green);" +
             "display:flex;align-items:center;justify-content:center}" +
+            ".reading-icon{background:var(--reading-bg);color:var(--reading-fg)}" +
+            "input,button,textarea,select{color-scheme:light}" +
+            "body.dark input,body.dark button,body.dark textarea,body.dark select{color-scheme:dark}" +
             ".privacy-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}" +
             ".privacy-title{font-size:15px;font-weight:600}" +
             ".privacy-desc{font-size:12px;color:var(--muted)}" +

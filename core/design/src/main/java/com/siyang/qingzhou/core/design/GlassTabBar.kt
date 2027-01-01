@@ -128,7 +128,6 @@ class GlassTabBar @JvmOverloads constructor(
 
         val fm = labelPaint.fontMetrics
         val baseline = h / 2f - (fm.ascent + fm.descent) / 2f
-        val onColor = GlassTokens.resolveOnSurface(context)
         val offColor = GlassTokens.resolveOnSurfaceVariant(context)
         for (i in tabs.indices) {
             var text = tabs[i].toString()
@@ -136,7 +135,7 @@ class GlassTabBar @JvmOverloads constructor(
             while (text.length > 1 && labelPaint.measureText(text) > maxW) text = text.dropLast(1)
             val near = 1f - min(1f, kotlin.math.abs(indicator - i))
             labelPaint.color = androidx.core.graphics.ColorUtils.blendARGB(
-                offColor, if (near > 0.5f) Color.WHITE else onColor, near
+                offColor, Color.WHITE, near
             )
             labelPaint.textAlign = Paint.Align.CENTER
             canvas.drawText(text, i * segW + segW / 2f, baseline, labelPaint)
