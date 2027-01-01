@@ -16,6 +16,7 @@ import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -65,6 +66,7 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         textSize = GlassTokens.dp(context, 10f)
     }
+    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
     init {
         isClickable = true
@@ -178,22 +180,24 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
         if (w <= 0f || h <= 0f || tabs.isEmpty()) return
         val night = UiUtils.isNightMode(context)
         val accent = GlassTokens.resolveAccent(context)
-        GlassPainter.drawSurface(canvas, w, h, h / 2f, accent, GlassTokens.TONE_NORMAL, night, false)
+        GlassPainter.drawSurface(
+            canvas, w, h, h / 2f, accent, GlassTokens.TONE_NORMAL, night, false,
+            strokePx = GlassTokens.dp(context, 1f)
+        )
 
         val segW = w / tabs.size
         val pad = max(3f, h * 0.075f)
-        val sx = indicator * segW + pad
-        val sw = segW - pad * 2f
-        val sh = h - pad * 2f
-        canvas.save()
-        canvas.translate(sx, pad)
-        GlassPainter.drawSurface(
-            canvas, sw, sh, sh / 2f, accent, GlassTokens.TONE_TINTED,
-            night, pressedIndex == selected, selected = true
-        )
-        canvas.restore()
-
         val iconSize = GlassTokens.dp(context, 20f)
+
+        // Soft circular highlight around the active icon: one glass layer, no nested pill borders.
+        val iconTop = (h - (iconSize + GlassTokens.dp(context, 4f) + labelPaint.fontMetrics.let {
+            it.descent - it.ascent
+        })) / 2f
+        val haloCenterX = indicator * segW + segW / 2f
+        val haloCenterY = iconTop + iconSize / 2f
+        val haloR = iconSize * 1.02f
+        haloPaint.color = ColorUtils.setAlphaComponent(accent, if (night) 0x38 else 0x26)
+        canvas.drawCircle(haloCenterX, haloCenterY, haloR, haloPaint)
         val fm = labelPaint.fontMetrics
         val textH = fm.descent - fm.ascent
         val gap = GlassTokens.dp(context, 4f)
@@ -222,15 +226,15 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
         }
         if (badgeCount > 0 && badgeTabIndex in tabs.indices) {
             val cx = badgeTabIndex * segW + segW / 2f
-            val bx = cx + iconSize * 0.52f
-            val by = top + iconSize * 0.05f
-            val r = max(GlassTokens.dp(context, 9f), badgePaint.measureText("99+") / 2f + 4f)
+            val r = max(GlassTokens.dp(context, 7.5f), badgePaint.measureText("99+") / 2f + 3f)
+            val bx = min(cx + iconSize * 0.46f, w - r - GlassTokens.dp(context, 6f))
+            val by = max(top + r * 0.45f, r + GlassTokens.dp(context, 4f))
             badgePaint.color = Color.parseColor("#FF3B30")
             canvas.drawCircle(bx, by, r, badgePaint)
             badgePaint.color = Color.WHITE
             val label = if (badgeCount > 99) "99+" else badgeCount.toString()
-            val fm = badgePaint.fontMetrics
-            canvas.drawText(label, bx, by - (fm.ascent + fm.descent) / 2f, badgePaint)
+            val bfm = badgePaint.fontMetrics
+            canvas.drawText(label, bx, by - (bfm.ascent + bfm.descent) / 2f, badgePaint)
         }
     }
 

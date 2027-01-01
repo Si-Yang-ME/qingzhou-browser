@@ -42,7 +42,8 @@ class GlassInputBar @JvmOverloads constructor(
         GlassPainter.drawSurface(
             canvas, w, h, min(w, h) * 0.45f,
             GlassTokens.resolveAccent(context), if (active) GlassTokens.TONE_TINTED else tone,
-            UiUtils.isNightMode(context), false, selected = active
+            UiUtils.isNightMode(context), false, selected = active,
+            strokePx = GlassTokens.dp(context, 1f)
         )
     }
 }

@@ -115,13 +115,13 @@ object HomePage {
             "<path d=\"M12 5.5C10 4 7 3.5 3 4v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V4c-4-.5-7 0-9 1.5z\"/></svg>"
 
     private fun css(dark: Boolean): String {
-        val light = ":root{--bg:#F2F2F7;--card:#FFFFFF;--text:#000000;--muted:#6C6C70;" +
-            "--primary:#007AFF;--on-primary:#FFFFFF;--outline:#E5E5EA;--field:#FFFFFF;" +
-            "--green:#34C759;--reading-bg:#E5F1FF;--reading-fg:#007AFF;" +
+        val light = ":root{--bg:#F2F2F7;--card:#FFFFFFD9;--text:#000000;--muted:#6C6C70;" +
+            "--primary:#007AFF;--on-primary:#FFFFFF;--outline:#FFFFFFCC;--arrow:#B7CDE6;" +
+            "--field:#FFFFFFEB;--green:#34C759;--reading-bg:#E5F1FF;--reading-fg:#007AFF;" +
             "--shadow:0 2px 12px rgba(0,0,0,.04);color-scheme:light}"
-        val night = "body.dark{--bg:#000000;--card:#1C1C1E;--text:#FFFFFF;--muted:#98989D;" +
-            "--primary:#0A84FF;--on-primary:#FFFFFF;--outline:#38383A;--field:#2C2C2E;" +
-            "--green:#30D158;--reading-bg:#1C3A5E;--reading-fg:#0A84FF;" +
+        val night = "body.dark{--bg:#000000;--card:#1C263ACC;--text:#FFFFFF;--muted:#98989D;" +
+            "--primary:#0A84FF;--on-primary:#FFFFFF;--outline:#40FFFFFF;--arrow:#5C6B80;" +
+            "--field:#1F2A3FE0;--green:#30D158;--reading-bg:#1C3A5E;--reading-fg:#0A84FF;" +
             "--shadow:none;color-scheme:dark}"
         val motion = "@keyframes qz-rise{from{opacity:0;transform:translateY(10px) scale(.985)}" +
             "to{opacity:1;transform:none}}" +
@@ -187,7 +187,7 @@ object HomePage {
             "text-overflow:ellipsis}" +
             ".recent-url{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;" +
             "text-overflow:ellipsis}" +
-            ".recent-arrow{font-size:22px;color:var(--outline);line-height:1}" +
+            ".recent-arrow{font-size:22px;color:var(--arrow);line-height:1}" +
             "footer{margin-top:34px;color:var(--muted);font-size:12px;line-height:1.6;text-align:center}" +
             "@media (max-width:420px){.wrap{padding:22px 14px 32px}.clock{font-size:64px}" +
             ".quick-grid{gap:8px}.avatar{width:52px;height:52px;font-size:21px}}" +

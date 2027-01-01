@@ -12,11 +12,11 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.siyang.qingzhou.core.common.SearchEngine
 import com.siyang.qingzhou.core.data.BrowserDatabase
 import com.siyang.qingzhou.core.data.LibraryBackupIO
 import com.siyang.qingzhou.core.data.Prefs
+import com.siyang.qingzhou.core.design.GlassDialog
 import com.siyang.qingzhou.core.design.IosToast
 import com.siyang.qingzhou.core.design.GlassSwitch
 import com.siyang.qingzhou.core.design.GlassToolbar
@@ -219,11 +219,11 @@ class SettingsActivity : AppCompatActivity() {
             val effective = getter()
             if (checked != effective) {
                 toggle.isChecked = effective
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.settings_consent_manage_title)
-                    .setMessage(R.string.consent_intro)
-                    .setNegativeButton(R.string.action_cancel, null)
-                    .setPositiveButton(R.string.action_allow) { _, _ ->
+                GlassDialog.Builder(this)
+                    .title(R.string.settings_consent_manage_title)
+                    .message(R.string.consent_intro)
+                    .negativeButton(R.string.action_cancel)
+                    .positiveButton(R.string.action_allow) {
                         startActivity(ConsentActivity.intent(this))
                     }
                     .show()
@@ -249,14 +249,14 @@ class SettingsActivity : AppCompatActivity() {
         val engines = SearchEngine.entries.toTypedArray()
         val labels = engines.map { getString(it.labelRes()) }.toTypedArray()
         val checked = engines.indexOf(prefs.searchEngine()).coerceAtLeast(0)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.settings_search_engine_dialog)
-            .setSingleChoiceItems(labels, checked) { dialog, which ->
+        GlassDialog.Builder(this)
+            .title(R.string.settings_search_engine_dialog)
+            .items(labels, checked)
+            .onItemSelected { _, which ->
                 prefs.setSearchEngine(engines[which])
                 updateSearchEngineValue()
-                dialog.dismiss()
             }
-            .setNegativeButton(R.string.action_cancel, null)
+            .negativeButton(R.string.action_cancel)
             .show()
     }
 
@@ -266,16 +266,16 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.settings_theme_light),
             getString(R.string.settings_theme_dark)
         )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.settings_theme)
-            .setSingleChoiceItems(labels, prefs.themeMode()) { dialog, which ->
+        GlassDialog.Builder(this)
+            .title(R.string.settings_theme)
+            .items(labels, prefs.themeMode().coerceIn(0, labels.lastIndex))
+            .onItemSelected { _, which ->
                 prefs.setThemeMode(which)
                 UiUtils.applyThemeMode(which)
                 UiUtils.syncSystemBars(this)
                 updateThemeValue()
-                dialog.dismiss()
             }
-            .setNegativeButton(R.string.action_cancel, null)
+            .negativeButton(R.string.action_cancel)
             .show()
     }
 
@@ -283,14 +283,14 @@ class SettingsActivity : AppCompatActivity() {
         val options = intArrayOf(50, 75, 100, 125, 150, 175, 200)
         val labels = options.map { "$it%" }.toTypedArray()
         val checked = options.indexOfFirst { it == prefs.textZoomPercent() }.coerceAtLeast(0)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.text_size_dialog)
-            .setSingleChoiceItems(labels, checked) { dialog, which ->
+        GlassDialog.Builder(this)
+            .title(R.string.text_size_dialog)
+            .items(labels, checked)
+            .onItemSelected { _, which ->
                 prefs.setTextZoomPercent(options[which])
                 updateTextSizeValue()
-                dialog.dismiss()
             }
-            .setNegativeButton(R.string.action_cancel, null)
+            .negativeButton(R.string.action_cancel)
             .show()
     }
 
@@ -299,20 +299,20 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun showPrivacyReport() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.privacy_report_title)
-            .setMessage(getString(R.string.privacy_report_message,
+        GlassDialog.Builder(this)
+            .title(R.string.privacy_report_title)
+            .message(getString(R.string.privacy_report_message,
                 prefs.blockedRequests(), prefs.httpsUpgrades()))
-            .setPositiveButton(R.string.action_close, null)
+            .positiveButton(R.string.action_close)
             .show()
     }
 
     private fun confirmClearBrowsingData() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.settings_clear_confirm_title)
-            .setMessage(R.string.settings_clear_confirm_message)
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.action_clear) { _, _ -> clearBrowsingData() }
+        GlassDialog.Builder(this)
+            .title(R.string.settings_clear_confirm_title)
+            .message(R.string.settings_clear_confirm_message)
+            .negativeButton(R.string.action_cancel)
+            .positiveButton(R.string.action_clear) { clearBrowsingData() }
             .show()
     }
 
@@ -336,11 +336,11 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun confirmDeleteAllPersonalData() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.settings_delete_data_confirm_title)
-            .setMessage(R.string.settings_delete_data_confirm_message)
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.action_clear) { _, _ -> deleteAllPersonalData() }
+        GlassDialog.Builder(this)
+            .title(R.string.settings_delete_data_confirm_title)
+            .message(R.string.settings_delete_data_confirm_message)
+            .negativeButton(R.string.action_cancel)
+            .positiveButton(R.string.action_clear) { deleteAllPersonalData() }
             .show()
     }
 
@@ -375,10 +375,10 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun showAbout() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.settings_about_title)
-            .setMessage(getString(R.string.settings_about_message, BuildConfig.VERSION_NAME))
-            .setPositiveButton(R.string.action_close, null)
+        GlassDialog.Builder(this)
+            .title(R.string.settings_about_title)
+            .message(getString(R.string.settings_about_message, BuildConfig.VERSION_NAME))
+            .positiveButton(R.string.action_close)
             .show()
     }
 }

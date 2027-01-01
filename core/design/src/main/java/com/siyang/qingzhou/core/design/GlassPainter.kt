@@ -21,6 +21,8 @@ object GlassTokens {
     const val TONE_TINTED = 1
     const val TONE_PROMINENT = 2
     const val TONE_DARK = 3
+    /** Borderless, barely tinted surface for nested icon buttons and inactive pills. */
+    const val TONE_SUBTLE = 4
 
     @ColorInt
     fun resolveAccent(context: Context): Int {
@@ -68,7 +70,6 @@ object GlassPainter {
     private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val innerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val specularPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /** Apple continuous-curvature corner path (two cubic segments per corner). */
@@ -112,7 +113,8 @@ object GlassPainter {
         night: Boolean,
         pressed: Boolean,
         selected: Boolean = false,
-        circular: Boolean = false
+        circular: Boolean = false,
+        strokePx: Float = 0f
     ) {
         if (width <= 0f || height <= 0f) return
         val r = if (circular) min(width, height) / 2f else min(radius, min(width, height) / 2f)
@@ -120,40 +122,43 @@ object GlassPainter {
         val boost = if (pressed) 1f else 0f
         val sel = if (selected) 1f else 0f
 
+        val subtle = tone == GlassTokens.TONE_SUBTLE
         val bodyBase = if (tone == GlassTokens.TONE_DARK) {
-            if (night) Color.parseColor("#CC1C1C1E") else Color.parseColor("#B32C2C2E")
+            if (night) Color.parseColor("#CC10141D") else Color.parseColor("#B32C2C2E")
         } else if (tone == GlassTokens.TONE_PROMINENT) {
-            ColorUtils.blendARGB(tint, Color.WHITE, 0.10f)
+            if (night) Color.parseColor("#E81C2432") else Color.parseColor("#F5FFFFFF")
         } else if (tone == GlassTokens.TONE_TINTED || selected) {
-            ColorUtils.blendARGB(tint, if (night) Color.BLACK else Color.WHITE, 0.78f)
+            if (night) Color.parseColor("#C42A4A7A") else ColorUtils.blendARGB(tint, Color.WHITE, 0.90f)
+        } else if (night) {
+            Color.parseColor("#B81F2736")
         } else {
-            if (night) Color.parseColor("#D92C2C2E") else Color.parseColor("#E6F5F7FB")
+            Color.parseColor("#D9FFFFFF")
         }
-        val bodyAlpha = when (tone) {
-            GlassTokens.TONE_PROMINENT -> 0xF2
-            GlassTokens.TONE_TINTED -> 0xC8
-            else -> if (night) 0xD9 else 0xDD
+        val bodyAlpha = when {
+            subtle -> if (boost > 0f) (if (night) 0x2E else 0x30) else (if (night) 0x0C else 0x10)
+            tone == GlassTokens.TONE_PROMINENT -> 0xEC
+            tone == GlassTokens.TONE_TINTED -> 0xB8
+            else -> if (night) 0xC8 else 0xD6
         }
-        @ColorInt val bodyColor = ColorUtils.setAlphaComponent(bodyBase, (bodyAlpha + (boost * 12).toInt()).coerceIn(0, 255))
+        @ColorInt val bodyColor = ColorUtils.setAlphaComponent(bodyBase, (bodyAlpha + (boost * 20).toInt()).coerceIn(0, 255))
 
         bodyPaint.shader = null
         bodyPaint.color = bodyColor
         bodyPaint.style = Paint.Style.FILL
         canvas.drawPath(bodyPath, bodyPaint)
 
-        // Vertical refraction: bright top rim fading into neutral body, subtle bounce at bottom.
+        // Soft vertical refraction: a whisper of top light, no heavy rim or dark inner bevel.
         @ColorInt val topColor = ColorUtils.setAlphaComponent(
-            Color.WHITE, (if (night) 0x30 else 0x8C) + (boost * 0x22 + sel * 0x14).toInt()
+            Color.WHITE, (if (night) 0x16 else 0x58) + (boost * 0x18 + sel * 0x0C).toInt()
         )
-        @ColorInt val midColor = ColorUtils.setAlphaComponent(Color.WHITE, if (night) 0x06 else 0x18)
+        @ColorInt val midColor = ColorUtils.setAlphaComponent(Color.WHITE, if (night) 0x04 else 0x0E)
         @ColorInt val bottomColor = ColorUtils.setAlphaComponent(
-            if (night) Color.BLACK else tint,
-            (if (night) 0x26 else 0x1A) + (sel * 0x14).toInt()
+            if (night) Color.BLACK else tint, if (night) 0x10 else 0x0A
         )
         sheenPaint.shader = LinearGradient(
             0f, 0f, 0f, height,
             intArrayOf(topColor, midColor, bottomColor),
-            floatArrayOf(0f, 0.52f, 1f),
+            floatArrayOf(0f, 0.55f, 1f),
             Shader.TileMode.CLAMP
         )
         canvas.drawPath(bodyPath, sheenPaint)
@@ -162,7 +167,7 @@ object GlassPainter {
         val lensX = width * (if (pressed) 0.42f else 0.24f)
         val lensY = height * (if (pressed) 0.58f else -0.1f)
         val lensRadius = maxOf(width, height) * (0.95f + boost * 0.15f)
-        @ColorInt val lensCenter = ColorUtils.setAlphaComponent(Color.WHITE, (if (night) 0x22 else 0x66) + (boost * 0x30).toInt())
+        @ColorInt val lensCenter = ColorUtils.setAlphaComponent(Color.WHITE, (if (night) 0x10 else 0x38) + (boost * 0x24).toInt())
         specularPaint.shader = RadialGradient(
             lensX, lensY, lensRadius,
             intArrayOf(lensCenter, Color.TRANSPARENT),
@@ -171,14 +176,16 @@ object GlassPainter {
         )
         canvas.drawPath(bodyPath, specularPaint)
 
-        // Outer bright rim + inner dark rim give the glass its refracted thickness.
-        val stroke = maxOf(1f, min(width, height) * 0.016f)
+        if (subtle) return
+
+        // Fine 1px-equivalent white specular rim, matching iOS glass sheets; no dark inner ring.
+        val stroke = if (strokePx > 0f) strokePx else maxOf(1.5f, min(width, height) * 0.007f)
         borderPaint.shader = LinearGradient(
             0f, 0f, width, height,
             intArrayOf(
-                ColorUtils.setAlphaComponent(Color.WHITE, if (night) 0x5C else 0xB8),
-                ColorUtils.setAlphaComponent(Color.WHITE, if (night) 0x1E else 0x4D),
-                ColorUtils.setAlphaComponent(if (night) Color.WHITE else tint, if (night) 0x40 else 0x40)
+                ColorUtils.setAlphaComponent(Color.WHITE, if (night) 0x38 else 0xD8),
+                ColorUtils.setAlphaComponent(Color.WHITE, if (night) 0x18 else 0x88),
+                ColorUtils.setAlphaComponent(Color.WHITE, if (night) 0x22 else 0x70)
             ),
             floatArrayOf(0f, 0.55f, 1f),
             Shader.TileMode.CLAMP
@@ -192,20 +199,5 @@ object GlassPainter {
         canvas.translate(stroke / 2f, stroke / 2f)
         canvas.drawPath(borderPath, borderPaint)
         canvas.restore()
-
-        innerPaint.shader = null
-        innerPaint.style = Paint.Style.STROKE
-        innerPaint.color = ColorUtils.setAlphaComponent(Color.BLACK, if (night) 0x3C else 0x0C)
-        innerPaint.strokeWidth = maxOf(0.75f, stroke * 0.6f)
-        val inset = stroke * 1.6f
-        if (width > inset * 2f && height > inset * 2f) {
-            val innerPath = continuousPath(
-                width - inset * 2f, height - inset * 2f, maxOf(0f, r - inset), circular
-            )
-            canvas.save()
-            canvas.translate(inset, inset)
-            canvas.drawPath(innerPath, innerPaint)
-            canvas.restore()
-        }
     }
 }

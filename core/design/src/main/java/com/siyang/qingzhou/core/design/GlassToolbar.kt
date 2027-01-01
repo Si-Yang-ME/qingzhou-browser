@@ -113,25 +113,27 @@ class GlassToolbar @JvmOverloads constructor(
         GlassPainter.drawSurface(
             canvas, bw, bh, bh / 2f,
             GlassTokens.resolveAccent(context), GlassTokens.TONE_NORMAL,
-            UiUtils.isNightMode(context), false
+            UiUtils.isNightMode(context), false,
+            strokePx = GlassTokens.dp(context, 1f)
         )
         canvas.save()
         canvas.translate(insetX, insetY)
 
         val navCx = navButton.left + navButton.width / 2f - insetX
         val navCy = navButton.top + navButton.height / 2f - insetY
-        val navR = min(navButton.width, navButton.height) / 2f
+        // Keep the touch target inside the capsule and draw only a subtle press highlight.
+        val navR = navigationRadius(bh)
         canvas.save()
         canvas.translate(navCx - navR, navCy - navR)
         GlassPainter.drawSurface(
             canvas, navR * 2f, navR * 2f, navR,
-            GlassTokens.resolveAccent(context), GlassTokens.TONE_NORMAL,
+            GlassTokens.resolveAccent(context), GlassTokens.TONE_SUBTLE,
             UiUtils.isNightMode(context), navPressed, circular = true
         )
         canvas.restore()
 
         navIcon?.let { d ->
-            val s = navR * 0.95f
+            val s = min(navR * 1.05f, GlassTokens.dp(context, 22f))
             d.colorFilter = PorterDuffColorFilter(GlassTokens.resolveOnSurface(context), PorterDuff.Mode.SRC_IN)
             d.setBounds((navCx - s / 2f).toInt(), (navCy - s / 2f).toInt(),
                 (navCx + s / 2f).toInt(), (navCy + s / 2f).toInt())
@@ -158,6 +160,10 @@ class GlassToolbar @JvmOverloads constructor(
         }
         canvas.restore()
     }
+
+    /** Navigation highlight never exceeds the capsule's inner height. */
+    private fun navigationRadius(capsuleHeight: Float): Float =
+        minOf(minOf(navButton.width, navButton.height).toFloat(), capsuleHeight - GlassTokens.dp(context, 6f)) / 2f
 
     private fun Canvas.drawText(
         text: String, x: Float, y: Float, paint: Paint, maxWidth: Float

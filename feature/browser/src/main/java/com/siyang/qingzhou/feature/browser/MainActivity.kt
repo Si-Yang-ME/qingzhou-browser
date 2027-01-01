@@ -62,12 +62,10 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.google.android.material.color.MaterialColors
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.siyang.qingzhou.core.common.HomePage
 import com.siyang.qingzhou.core.common.KeyboardShortcuts
 import com.siyang.qingzhou.core.common.PrivacyStats
@@ -86,6 +84,7 @@ import com.siyang.qingzhou.core.design.IosToast
 import com.siyang.qingzhou.core.design.AdaptiveWindow
 import com.siyang.qingzhou.core.design.GlassButton
 import com.siyang.qingzhou.core.design.GlassCapsuleTabBar
+import com.siyang.qingzhou.core.design.GlassDialog
 import com.siyang.qingzhou.core.design.GlassIconButton
 import com.siyang.qingzhou.core.design.GlassProgress
 import com.siyang.qingzhou.core.design.MotionUtils
@@ -305,11 +304,11 @@ class MainActivity : AppCompatActivity() {
             == PackageManager.PERMISSION_GRANTED
         ) return
         notificationPromptShown = true
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.consent_notification_permission_title)
-            .setMessage(R.string.consent_notification_permission_message)
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.action_allow) { _, _ ->
+        GlassDialog.Builder(this)
+            .title(R.string.consent_notification_permission_title)
+            .message(R.string.consent_notification_permission_message)
+            .negativeButton(R.string.action_cancel)
+            .positiveButton(R.string.action_allow) {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             .show()
@@ -1311,26 +1310,23 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.watch_dialog_title)
-            .setView(container)
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.action_go, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+        val dialog = GlassDialog.Builder(this)
+            .title(R.string.watch_dialog_title)
+            .customView(container)
+            .autoDismiss(false)
+            .negativeButton(R.string.action_cancel)
+            .positiveButton(R.string.action_go) { d ->
                 val normalized = UrlUtils.normalizeInput(input.text.toString(), prefs.searchEngine())
                 if (normalized == null) {
                     IosToast.show(this, R.string.toast_url_empty)
-                    return@setOnClickListener
+                    return@positiveButton
                 }
-                dialog.dismiss()
+                d.dismiss()
                 navigateToUrl(normalized)
             }
-            input.requestFocus()
-            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
-        }
-        dialog.show()
+            .show()
+        input.requestFocus()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
     }
 
     // ---------------------------------------------------------------------------------------
@@ -1508,9 +1504,10 @@ class MainActivity : AppCompatActivity() {
         val options = floatArrayOf(0.75f, 1.0f, 1.25f, 1.5f)
         val labels = arrayOf("75%", "100%", "125%", "150%")
         val checked = options.indexOfFirst { it == prefs.readerScale() }.coerceAtLeast(0)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.reader_font_dialog)
-            .setSingleChoiceItems(labels, checked) { dialog, which ->
+        GlassDialog.Builder(this)
+            .title(R.string.reader_font_dialog)
+            .items(labels, checked)
+            .onItemSelected { _, which ->
                 prefs.setReaderScale(options[which])
                 current?.let { tab ->
                     if (tab.reader) {
@@ -1525,9 +1522,8 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
-                dialog.dismiss()
             }
-            .setNegativeButton(R.string.action_cancel, null)
+            .negativeButton(R.string.action_cancel)
             .show()
     }
 
@@ -1554,14 +1550,14 @@ class MainActivity : AppCompatActivity() {
         val options = intArrayOf(50, 75, 100, 125, 150, 175, 200)
         val labels = options.map { "$it%" }.toTypedArray()
         val checked = options.indexOfFirst { it == prefs.textZoomPercent() }.coerceAtLeast(0)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.text_size_dialog)
-            .setSingleChoiceItems(labels, checked) { dialog, which ->
+        GlassDialog.Builder(this)
+            .title(R.string.text_size_dialog)
+            .items(labels, checked)
+            .onItemSelected { _, which ->
                 prefs.setTextZoomPercent(options[which])
                 applyPrefsIfChanged()
-                dialog.dismiss()
             }
-            .setNegativeButton(R.string.action_cancel, null)
+            .negativeButton(R.string.action_cancel)
             .show()
     }
 
@@ -1587,16 +1583,16 @@ class MainActivity : AppCompatActivity() {
         val hosts = privacyStats.topHosts()
         val top = if (hosts.isEmpty()) getString(R.string.privacy_report_none)
         else hosts.joinToString("、") { "${it.first} (${it.second})" }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.privacy_report_title)
-            .setMessage(getString(R.string.privacy_report_message,
+        GlassDialog.Builder(this)
+            .title(R.string.privacy_report_title)
+            .message(getString(R.string.privacy_report_message,
                 prefs.blockedRequests(), prefs.httpsUpgrades()) +
                 "\n\n" + getString(R.string.privacy_report_top, top))
-            .setNeutralButton(R.string.action_clear) { _, _ ->
+            .neutralButton(R.string.action_clear) {
                 privacyStats.clear()
                 IosToast.show(this, R.string.toast_privacy_stats_cleared)
             }
-            .setPositiveButton(R.string.action_close, null)
+            .positiveButton(R.string.action_close)
             .show()
     }
 
@@ -1612,13 +1608,13 @@ class MainActivity : AppCompatActivity() {
             getString(if (prefs.blockThirdPartyCookies()) R.string.site_info_on else R.string.site_info_off),
             getString(if (prefs.blockTrackers()) R.string.site_info_on else R.string.site_info_off)
         )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.site_info_title)
-            .setMessage("$security\n\n$details")
-            .setPositiveButton(R.string.action_close, null)
+        GlassDialog.Builder(this)
+            .title(R.string.site_info_title)
+            .message("$security\n\n$details")
+            .positiveButton(R.string.action_close)
             .apply {
                 if (hasShareablePage()) {
-                    setNeutralButton(R.string.action_clear_site_data) { _, _ -> confirmClearSiteData() }
+                    neutralButton(R.string.action_clear_site_data) { confirmClearSiteData() }
                 }
             }
             .show()
@@ -1626,11 +1622,11 @@ class MainActivity : AppCompatActivity() {
 
     /** 1.3.0: clear cookies and site data, then reload the current page. */
     private fun confirmClearSiteData() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.action_clear_site_data)
-            .setMessage(R.string.settings_clear_confirm_message)
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.action_clear) { _, _ ->
+        GlassDialog.Builder(this)
+            .title(R.string.action_clear_site_data)
+            .message(R.string.settings_clear_confirm_message)
+            .negativeButton(R.string.action_cancel)
+            .positiveButton(R.string.action_clear) {
                 val cookies = CookieManager.getInstance()
                 cookies.removeAllCookies(null)
                 cookies.flush()
@@ -1815,10 +1811,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAboutDialog() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.settings_about_title)
-            .setMessage(getString(R.string.settings_about_message, BuildConfig.VERSION_NAME))
-            .setPositiveButton(R.string.action_close, null)
+        GlassDialog.Builder(this)
+            .title(R.string.settings_about_title)
+            .message(getString(R.string.settings_about_message, BuildConfig.VERSION_NAME))
+            .positiveButton(R.string.action_close)
             .show()
     }
 

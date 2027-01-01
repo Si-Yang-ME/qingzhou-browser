@@ -178,7 +178,8 @@ class GlassButton @JvmOverloads constructor(
         GlassPainter.drawSurface(
             canvas, w, h, min(w, h) / 2f,
             GlassTokens.resolveAccent(context), tone,
-            UiUtils.isNightMode(context), pressed
+            UiUtils.isNightMode(context), pressed,
+            strokePx = GlassTokens.dp(context, 1f)
         )
         canvas.restore()
 

@@ -29,7 +29,7 @@ class GlassIconButton @JvmOverloads constructor(
 
     private var icon: Drawable? = null
     @ColorInt private var tintColor: Int? = null
-    private var tone = GlassTokens.TONE_NORMAL
+    private var tone = GlassTokens.TONE_SUBTLE
     private var circular = false
     private var badgeCount = 0
     private var pressed = false
@@ -44,7 +44,7 @@ class GlassIconButton @JvmOverloads constructor(
         attrs?.let { a ->
             val ta = context.obtainStyledAttributes(a, R.styleable.GlassIconButton, 0, 0)
             try {
-                tone = ta.getInt(R.styleable.GlassIconButton_gztTone, GlassTokens.TONE_NORMAL)
+                tone = ta.getInt(R.styleable.GlassIconButton_gztTone, GlassTokens.TONE_SUBTLE)
                 circular = ta.getBoolean(R.styleable.GlassIconButton_gztCircular, true)
                 val src = ta.getDrawable(R.styleable.GlassIconButton_android_src)
                     ?: ta.getDrawable(R.styleable.GlassIconButton_gztSrc)

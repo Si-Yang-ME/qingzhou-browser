@@ -1,8 +1,8 @@
 # 轻舟浏览器 · QingzhouBrowser
 
-一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + 自绘液态玻璃 View + 系统 WebView**，采用 iOS 26 Liquid Glass 风格视觉语言（通透折射、镜面高光、双层描边、胶囊控件与 iOS 系统色），全部可见控件本地自绘、零标准控件外观，一套代码覆盖手机、折叠屏、平板、手表及各类异形屏幕。
+一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + 自绘液态玻璃 View + 系统 WebView**，采用 iOS 26 Liquid Glass 风格视觉语言（通透蓝调磨砂、镜面高光、1dp 极细白边、单层胶囊与 iOS 系统色），全部可见控件本地自绘、零标准控件外观，一套代码覆盖手机、折叠屏、平板、手表及各类异形屏幕。
 
-当前版本：**1.4.1**（`versionCode=12`），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
+当前版本：**1.4.2**（`versionCode=13`），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
 
 ![轻舟浏览器多端界面预览](docs/ui-preview.png)
 
@@ -13,7 +13,7 @@
 ## 为什么是“轻舟”
 
 - **原生且模块化**：全部使用 Kotlin 与标准 Android View 体系，不依赖 Compose 或跨端框架；核心纯逻辑、数据、隐私同意、更新、设计系统、导航契约与功能界面分别落在独立模块，边界清晰、可单独测试；`feature` 之间无横向依赖。
-- **功能齐全**：多标签、地址栏智能解析与联想、本地起始页、书签、历史、下载管理、页内查找、网页分享、桌面模式、无图模式、深色与动态取色、无痕浏览、阅读器模式、稍后阅读、追踪拦截、打印/PDF、字体缩放、键盘快捷键与资料库 JSON 备份。
+- **功能齐全**：多标签、地址栏智能解析与联想、本地起始页、书签、历史、下载管理、页内查找、网页分享、桌面模式、无图模式、浅/深色主题、无痕浏览、阅读器模式、稍后阅读、追踪拦截、打印/PDF、字体缩放、键盘快捷键与资料库 JSON 备份。
 - **自己会适应**：`DeviceProfile` 纯规则引擎 + 多维度资源限定符（宽度、高度、方形、圆屏、超宽、极矮、极小），覆盖手机、折叠屏、平板、手表、方形屏、车机/电视窗口与分屏，并钳制字体缩放与触控目标，避免重叠、截断与零高度视口。
 - **流畅而克制**：统一动画层提供面板滑入、标签交叉淡入、列表交错入场与轻按反馈，尊重用户动画开关与系统动画缩放；不使用第三方统计 SDK，不申请定位/相机/麦克风，不允许网页访问本地文件，不绕过 SSL 错误。
 - **更新链路可靠**：官网镜像、GitHub Releases API 与 Atom 四路并发竞速、首个可用结果即返回（点击后即时弹出玻璃状态窗，60 秒内复用结果）；应用内下载 0ms 弹出进度窗，校验 SHA-256、ZIP 完整性、包名与同签名证书；同一版本安装包校验通过后再次点击直接安装，不重复下载。
@@ -61,6 +61,15 @@
 - **幂等更新状态机**：同一版本已校验通过的缓存 APK 再次点击**直接安装**，绝不重复下载；下载中重复点击复用同一个进度窗口；状态持久化，进程重启后可恢复待安装状态，被强杀的半成品状态会被安全清理。
 - **安装权限引导**：缺少“安装未知应用”权限时打开系统设置，返回后自动继续安装；经 `FileProvider` 拉起系统安装器。
 - **严格信任边界**：APK 与 `.sha256` 仅接受 `https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/<tag>/qingzhou-browser-<tag>.apk` 形式的本项目 Release 资产，拒绝查询参数、路径穿越、外部域名与明文 HTTP。
+
+### 1.4.2 iOS 玻璃质感统一与弹窗修复
+
+| 类别 | 变更内容 |
+| --- | --- |
+| 玻璃材质重做 | `GlassPainter` 去掉内暗描边与厚重双层边，改为 1dp 极细半透明白边、柔和蓝调磨砂填充；新增 `TONE_SUBTLE` 无描边层，减少圆形嵌套；浅/深色窗口背景改为柔和蓝调渐变 |
+| 单层胶囊 | 顶栏地址区与返回按钮收敛为单层玻璃胶囊，底部 `GlassCapsuleTabBar` 选中态改为图标圆形柔和高亮，徽章收进胶囊内不再压住图标；平板与手机布局同步 |
+| 弹窗统一 | 新增自绘 `GlassDialog`（极细白边玻璃卡片、清晰标题/正文层级、分隔线按钮、小屏限高滚动），替换设置页、浏览器、资料库与手表地址栏共 17 处标准对话框，系统字体保持不变 |
+| 功能与 bug 修复 | 保留全部菜单、设置、隐私同意、更新与资料库功能；修复二级页返回圆形按钮溢出胶囊、TabBar 徽章越界、编辑书签取消不关闭弹窗、手表地址弹窗仍用标准控件、小屏长列表溢出等问题；`GlassCapsuleTabBar` 高亮画笔复用，减少逐帧分配 |
 
 ### 1.4.1 更新提速、新功能与稳定性修复
 
@@ -210,7 +219,7 @@
 
 ```text
 qingzhou-browser/
-├── app/                                     # 应用壳：主题、动态取色、跨模块导航契约注册
+├── app/                                     # 应用壳：主题、跨模块导航契约注册
 │   └── src/main/java/com/siyang/qingzhou/QingzhouApp.kt
 ├── core/
 │   ├── common/                              # 纯 JVM 可测逻辑与数据模型
@@ -343,9 +352,9 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 | 检查项 | 结果 |
 | --- | --- |
-| `test` | **18 个测试套件、103 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
+| `test` | **18 个测试套件、109 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
 | `lint` | **0 Error** |
-| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `d8627e047c7e038cb3bced14ec9135c3a098fe9f5199277fee0dc8639fc9deba`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.4.1`（`versionCode 12`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
+| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `3cd3666db5bb8670fae443ae3ae25cd09e429f210b546191451c0a6adc215e01`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.4.2`（`versionCode 13`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
 | 更新链路实测 | 已实测 `latest` API、Releases 列表 API、公开 Atom Feed 与 Release APK 的 HEAD 可达性 |
 
 单元测试覆盖：
@@ -355,7 +364,7 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 - `core:common` 额外包含 `DeviceProfileTest`，覆盖手表、方形、超矮横屏、折叠屏、超宽桌面、超大字体与超长屏等极端窗口。
 - `core:update`：`UpdateCheckerTest`、`UpdatePolicyTest`、`ApkSignatureTest`，覆盖 Linux 风格版本比较、草稿/预发布过滤、JSON 数组与 Atom 标签解析、API 限流时的公开资产构造、SHA-256 清单与冲突检测、缓存复用、退避策略、签名指纹与篡改检测。
 - `core:privacy`：`ConsentPolicyTest`，覆盖缺失/过期同意、隐私默认、逐项撤回、第三方 Cookie 授权前置条件与个人数据导出格式。
-- `app`：`UiLayoutRegressionTest` 覆盖 14 套布局在手机/平板/手表 20 次测量中的尺寸、标签列不被开关吞并、绘制冒烟与 GDPR 默认关闭断言；`DarkModeRegressionTest` 覆盖深色色板、edge-to-edge、inset 幂等、深色图标着色与动态岛胶囊；`UnifiedCapsuleUiTest` 覆盖 1.4.0 胶囊导航、起始页一致性、1.4.1 长按快捷回调、选中态对比度与自绘玻璃搜索栏；`UpdateCheckerTest` 覆盖 1.4.1 同源镜像 JSON 解析、不可信下载链接拦截与 SHA-256 折行。
+- `app`：`UiLayoutRegressionTest` 覆盖 14 套布局在手机/平板/手表 20 次测量中的尺寸、标签列不被开关吞并、绘制冒烟与 GDPR 默认关闭断言；`DarkModeRegressionTest` 覆盖深色色板、edge-to-edge、inset 幂等、深色图标着色与动态岛胶囊；`UnifiedCapsuleUiTest` 覆盖 1.4.0 胶囊导航、起始页一致性、1.4.1 长按快捷回调、1.4.2 单层胶囊与自绘玻璃弹窗（含取消关闭与小屏滚动）、选中态对比度与自绘玻璃搜索栏；`UpdateCheckerTest` 覆盖 1.4.1 同源镜像 JSON 解析、不可信下载链接拦截与 SHA-256 折行。
 
 **验证边界**：当前构建环境为无图形界面的 Linux 容器，未连接 Android 真机或模拟器，因此上述结果来自编译、JVM 单元测试、Android Lint 与 `apksigner` 校验，尚未进行真机交互与多设备界面实测。
 
@@ -376,7 +385,7 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 ## 资料来源
 
-- `gradle.properties:8-9`：版本真源 `qzVersionName=1.4.1`、`qzVersionCode=12`
+- `gradle.properties:8-9`：版本真源 `qzVersionName=1.4.2`、`qzVersionCode=13`
 - `core/design/src/main/java/com/siyang/qingzhou/core/design/GlassCapsuleTabBar.kt`：1.4.0 自绘胶囊底部导航与徽章
 - `settings.gradle`：12 个 Gradle 模块清单
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateChecker.kt:23-190`：多通道更新检查、Atom 备用通道与资产信任规则

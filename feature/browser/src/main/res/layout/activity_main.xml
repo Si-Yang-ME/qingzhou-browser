@@ -83,7 +83,7 @@
                 android:src="@drawable/ic_forward"
                 app:tint="?attr/colorOnSurfaceVariant" />
 
-            <com.siyang.qingzhou.core.design.GlassInputBar
+            <LinearLayout
                 android:id="@+id/address_pill"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
@@ -141,7 +141,7 @@
                     android:contentDescription="@string/action_refresh"
                     android:padding="7dp"
                     android:src="@drawable/ic_refresh" />
-            </com.siyang.qingzhou.core.design.GlassInputBar>
+            </LinearLayout>
 
             <com.siyang.qingzhou.core.design.GlassIconButton
                 android:id="@+id/btn_theme"

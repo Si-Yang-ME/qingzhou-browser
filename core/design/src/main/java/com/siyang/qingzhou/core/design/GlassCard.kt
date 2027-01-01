@@ -58,7 +58,8 @@ class GlassCard @JvmOverloads constructor(
         GlassPainter.drawSurface(
             canvas, w, h, r,
             GlassTokens.resolveAccent(context), tone,
-            UiUtils.isNightMode(context), pressed
+            UiUtils.isNightMode(context), pressed,
+            strokePx = GlassTokens.dp(context, 1f)
         )
     }
 

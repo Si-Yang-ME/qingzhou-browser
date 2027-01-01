@@ -17,9 +17,9 @@
     <color name="qz_on_surface_variant">#6C6C70</color>
     <color name="qz_surface_container">#FFFFFF</color>
     <color name="qz_surface_container_high">#F2F2F7</color>
-    <color name="qz_outline">#C7C7CC</color>
+    <color name="qz_outline">#C4D9EE</color>
     <color name="qz_outline_variant">#E5E5EA</color>
-    <color name="qz_separator">#D1D1D6</color>
+    <color name="qz_separator">#E2ECF7</color>
     <color name="qz_bar_bg">#F2F2F7F2</color>
     <color name="qz_error">#FF3B30</color>
     <color name="qz_on_error">#FFFFFF</color>

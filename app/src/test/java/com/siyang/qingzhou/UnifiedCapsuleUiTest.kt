@@ -14,7 +14,11 @@ import androidx.core.graphics.ColorUtils
 import com.siyang.qingzhou.core.common.HomePage
 import com.siyang.qingzhou.core.common.SearchEngine
 import com.siyang.qingzhou.core.design.GlassCapsuleTabBar
+import com.siyang.qingzhou.core.design.GlassDialog
+import com.siyang.qingzhou.core.design.GlassIconButton
 import com.siyang.qingzhou.core.design.GlassInputBar
+import com.siyang.qingzhou.core.design.GlassTokens
+import com.siyang.qingzhou.core.design.GlassToolbar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -181,6 +185,127 @@ class UnifiedCapsuleUiTest {
         val activity = createActivity()
         assertNotNull(ContextCompat.getDrawable(activity, R.drawable.ic_sun))
         assertNotNull(ContextCompat.getDrawable(activity, R.drawable.ic_moon))
+    }
+
+    @Test
+    fun topBarAvoidsNestedGlassCapsules() {
+        val activity = createActivity()
+        val root = LayoutInflater.from(activity).inflate(R.layout.activity_main, null)
+        val capsule = root.findViewById<GlassInputBar>(R.id.top_capsule)
+        val address = root.findViewById<View>(R.id.address_pill)
+        assertNotNull(capsule)
+        assertNotNull(address)
+        assertFalse("address field must not draw a second nested glass capsule",
+            address is GlassInputBar)
+        var nested = 0
+        fun walk(v: View) {
+            if (v !== capsule && v is GlassInputBar) nested++
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(capsule!!)
+        assertEquals(0, nested)
+    }
+
+    @Test
+    fun iconButtonsUseBorderlessSubtleGlass() {
+        val activity = createActivity()
+        val root = LayoutInflater.from(activity).inflate(R.layout.activity_main, null)
+        val back = root.findViewById<GlassIconButton>(R.id.btn_back)
+        val field = GlassIconButton::class.java.getDeclaredField("tone").apply { isAccessible = true }
+        assertEquals(GlassTokens.TONE_SUBTLE, field.get(back))
+    }
+
+    @Test
+    fun toolbarNavigationHighlightNeverOverflowsCapsule() {
+        val activity = createActivity()
+        val bar = GlassToolbar(activity).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 46f)
+            )
+        }
+        bar.measure(
+            View.MeasureSpec.makeMeasureSpec(dp(activity, 360f), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dp(activity, 46f), View.MeasureSpec.EXACTLY)
+        )
+        bar.layout(0, 0, bar.measuredWidth, bar.measuredHeight)
+        val method = GlassToolbar::class.java.getDeclaredMethod("navigationRadius", Float::class.java)
+            .apply { isAccessible = true }
+        val capsuleHeight = bar.measuredHeight - GlassTokens.dp(activity, 8f)
+        val radius = method.invoke(bar, capsuleHeight) as Float
+        assertTrue("navigation highlight must stay inside the capsule", radius * 2f < capsuleHeight)
+    }
+
+    @Test
+    fun glassDialogDispatchesActionsWithoutStandardChrome() {
+        val activity = createActivity()
+        var confirmed = false
+        val dialog = GlassDialog.Builder(activity)
+            .title("隐私报告")
+            .message("所有统计均保存在本机")
+            .negativeButton(android.R.string.cancel)
+            .positiveButton(android.R.string.ok) { confirmed = true }
+            .show()
+        assertTrue(dialog.isShowing())
+        val root = dialog.window!!.decorView as ViewGroup
+        val cancel = activity.getString(android.R.string.cancel)
+        val ok = activity.getString(android.R.string.ok)
+        val clicked = ArrayList<View>()
+        fun walk(v: View) {
+            if (v is android.widget.TextView && (v.text == cancel || v.text == ok)) clicked.add(v)
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(root)
+        assertEquals(2, clicked.size)
+        clicked.first { (it as android.widget.TextView).text == ok }.performClick()
+        assertTrue(confirmed)
+        assertFalse(dialog.isShowing())
+    }
+
+    @Test
+    fun glassDialogCancelAlwaysDismissesEvenWhenValidationEnabled() {
+        val activity = createActivity()
+        var saved = false
+        val dialog = GlassDialog.Builder(activity)
+            .title("编辑书签")
+            .customView(android.widget.EditText(activity))
+            .autoDismiss(false)
+            .negativeButton(android.R.string.cancel)
+            .positiveButton(android.R.string.ok) { saved = true }
+            .show()
+        val root = dialog.window!!.decorView as ViewGroup
+        val cancel = activity.getString(android.R.string.cancel)
+        val ok = activity.getString(android.R.string.ok)
+        val buttons = ArrayList<View>()
+        fun walk(v: View) {
+            if (v is android.widget.TextView && (v.text == cancel || v.text == ok)) buttons.add(v)
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(root)
+        assertEquals(2, buttons.size)
+        buttons.first { (it as android.widget.TextView).text == ok }.performClick()
+        assertTrue("validation listener must run", saved)
+        assertTrue("validation dialog stays open for retry", dialog.isShowing())
+        buttons.first { (it as android.widget.TextView).text == cancel }.performClick()
+        assertFalse("cancel must always dismiss", dialog.isShowing())
+    }
+
+    @Test
+    fun glassDialogContentScrollsWithinScreenHeight() {
+        val activity = createActivity()
+        val labels = (0..8).map { "选项 $it" }.toTypedArray()
+        val dialog = GlassDialog.Builder(activity)
+            .title("字号")
+            .items(labels, 0)
+            .negativeButton(android.R.string.cancel)
+            .show()
+        val root = dialog.window!!.decorView as ViewGroup
+        fun hasScrollView(v: View): Boolean {
+            if (v is android.widget.ScrollView) return true
+            if (v is ViewGroup) for (i in 0 until v.childCount) if (hasScrollView(v.getChildAt(i))) return true
+            return false
+        }
+        assertTrue("long option lists must be scrollable", hasScrollView(root))
+        dialog.dismiss()
     }
 
     private fun contrast(a: Int, b: Int): Double {

@@ -18,13 +18,13 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.siyang.qingzhou.core.common.UrlUtils
 import com.siyang.qingzhou.core.common.model.Bookmark
 import com.siyang.qingzhou.core.common.model.HistoryItem
 import com.siyang.qingzhou.core.common.model.LibraryItem
 import com.siyang.qingzhou.core.data.BrowserDatabase
 import com.siyang.qingzhou.core.data.Prefs
+import com.siyang.qingzhou.core.design.GlassDialog
 import com.siyang.qingzhou.core.design.IosToast
 import com.siyang.qingzhou.core.design.GlassButton
 import com.siyang.qingzhou.core.design.GlassTabBar
@@ -300,20 +300,22 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
             addView(titleInput)
             addView(urlInput)
         }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.edit_bookmark_title)
-            .setView(container)
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.action_done) { _, _ ->
+        GlassDialog.Builder(this)
+            .title(R.string.edit_bookmark_title)
+            .customView(container)
+            .autoDismiss(false)
+            .negativeButton(R.string.action_cancel)
+            .positiveButton(R.string.action_done) { dialog ->
                 val url = urlInput.text.toString().trim()
                 if (!UrlUtils.isWebUrl(url)) {
                     IosToast.show(this, R.string.toast_invalid_url)
-                    return@setPositiveButton
+                    return@positiveButton
                 }
                 var title = titleInput.text.toString().trim()
                 if (title.isEmpty()) title = UrlUtils.fallbackTitle(url)
                 if (url != item.url) database.removeBookmarkById(item.id)
                 database.addBookmark(title, url)
+                dialog.dismiss()
                 loadData()
             }
             .show()
@@ -347,11 +349,11 @@ class LibraryActivity : AppCompatActivity(), LibraryAdapter.Listener {
     }
 
     private fun confirmClearHistory() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.history_clear_confirm_title)
-            .setMessage(R.string.history_clear_confirm_message)
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.action_clear) { _, _ ->
+        GlassDialog.Builder(this)
+            .title(R.string.history_clear_confirm_title)
+            .message(R.string.history_clear_confirm_message)
+            .negativeButton(R.string.action_cancel)
+            .positiveButton(R.string.action_clear) {
                 database.clearHistory()
                 IosToast.show(this, R.string.history_clear_done)
                 loadData()
