@@ -2,7 +2,7 @@
 
 一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + 自绘液态玻璃 View + 系统 WebView**，采用 iOS 26 Liquid Glass 风格视觉语言（通透蓝调磨砂、镜面高光、1dp 极细白边、单层胶囊与 iOS 系统色），全部可见控件本地自绘、零标准控件外观，一套代码覆盖手机、折叠屏、平板、手表及各类异形屏幕。
 
-当前版本：**1.4.2**（`versionCode=13`），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
+当前版本：**1.5.0**（`versionCode=14`），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
 
 ![轻舟浏览器多端界面预览](docs/ui-preview.png)
 
@@ -61,6 +61,15 @@
 - **幂等更新状态机**：同一版本已校验通过的缓存 APK 再次点击**直接安装**，绝不重复下载；下载中重复点击复用同一个进度窗口；状态持久化，进程重启后可恢复待安装状态，被强杀的半成品状态会被安全清理。
 - **安装权限引导**：缺少“安装未知应用”权限时打开系统设置，返回后自动继续安装；经 `FileProvider` 拉起系统安装器。
 - **严格信任边界**：APK 与 `.sha256` 仅接受 `https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/<tag>/qingzhou-browser-<tag>.apk` 形式的本项目 Release 资产，拒绝查询参数、路径穿越、外部域名与明文 HTTP。
+
+### 1.5.0 交互修复、标签页重做与视觉统一
+
+| 类别 | 变更内容 |
+| --- | --- |
+| 起始页链接修复 | 起始页发起的 HTTP(S) 导航由 `TabWebViewClient` 显式接管，解决「常访站点与页面链接点不动、地址栏变化却仍停留在起始页」的问题；`setSupportMultipleWindows(false)` 让 `_blank` 链接在当前标签正常打开；网页标题不再被强制显示为「主页」 |
+| 标签页重做 | 自绘 `TabsSheet` 替代 Material `BottomSheetDialog` 叠玻璃卡片，彻底消除工具栏与标签卡片重叠、搜索与批量操作不可用；补齐新建标签、新建无痕标签、关闭其他、关闭全部、搜索过滤、切换与长按菜单，列表高度按屏幕限高 |
+| 视觉协调 | 起始页 CSS 8 位 hex 改为 `rgba()`，修复部分 WebView 将 `#40FFFFFF` 误解析为亮青色描边的问题；起始页、WebView 与窗口统一为同一蓝调渐变，消除顶栏下方硬边；顶栏图标按钮默认扁平无圆形底；底部 TabBar 选中态改为柔和中性高亮与高对比前景；弹窗玻璃提至近不透明，消除透底与重影 |
+| 以人为本与合规 | 隐私报告、关于页、标签操作等文案改为自然易懂的中文；保留 GDPR / ePrivacy 明示同意、默认全关、撤回、Art.13 声明、JSON 导出与一键删除 |
 
 ### 1.4.2 iOS 玻璃质感统一与弹窗修复
 
@@ -352,9 +361,9 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 | 检查项 | 结果 |
 | --- | --- |
-| `test` | **18 个测试套件、109 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
+| `test` | **18 个测试套件、112 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
 | `lint` | **0 Error** |
-| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `3cd3666db5bb8670fae443ae3ae25cd09e429f210b546191451c0a6adc215e01`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.4.2`（`versionCode 13`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
+| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `c05c2a487fe5d720ec706e910aa28c259f8b4498e04e3bbeed551b6f96da9c5f`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.5.0`（`versionCode 14`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
 | 更新链路实测 | 已实测 `latest` API、Releases 列表 API、公开 Atom Feed 与 Release APK 的 HEAD 可达性 |
 
 单元测试覆盖：
@@ -385,7 +394,7 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 ## 资料来源
 
-- `gradle.properties:8-9`：版本真源 `qzVersionName=1.4.2`、`qzVersionCode=13`
+- `gradle.properties:8-9`：版本真源 `qzVersionName=1.5.0`、`qzVersionCode=14`
 - `core/design/src/main/java/com/siyang/qingzhou/core/design/GlassCapsuleTabBar.kt`：1.4.0 自绘胶囊底部导航与徽章
 - `settings.gradle`：12 个 Gradle 模块清单
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateChecker.kt:23-190`：多通道更新检查、Atom 备用通道与资产信任规则

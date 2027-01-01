@@ -47,7 +47,7 @@
     <string name="bookmark_already">该页面已在书签中</string>
 
     <string name="tabs_title">标签页（%1$d）</string>
-    <string name="tabs_new">新建</string>
+    <string name="tabs_new">新建标签</string>
     <string name="tabs_close_description">关闭标签页：%1$s</string>
     <string name="max_tabs_reached">最多同时打开 %1$d 个标签页</string>
 
@@ -139,7 +139,7 @@
     <string name="settings_clear_done">浏览数据已清除</string>
     <string name="settings_about_title">关于轻舟浏览器</string>
     <string name="settings_about_desc">版本 %1$s</string>
-    <string name="settings_about_message">轻舟浏览器 %1$s\n\nKotlin 多模块架构，采用本地自绘液态玻璃界面与应用内断点续传下载，支持手机、平板、折叠屏、手表及各类异形屏幕自适应；包含多标签、书签、历史、资料库、页面查找、阅读器、无痕浏览与同签名自动更新。\n\n以 GPL-3.0-only 开源发布，完整源码与许可证见「开源许可与源代码」。遵循 GDPR 与 ePrivacy：可选处理默认关闭，仅在你明确同意后启用，所有本地数据可随时导出或删除；网页由系统 Android WebView 渲染，不含广告或分析 SDK。</string>
+    <string name="settings_about_message">轻舟浏览器 %1$s\n\n一个把顺手与隐私放在第一位的浏览器：多标签、书签、稍后阅读、阅读模式、页内查找、下载管理与自动更新，手机、平板和手表都能用。\n\n我们不会收集或上传你的浏览数据，也不含广告或分析组件。依据欧盟 GDPR 与 ePrivacy，所有可选功能默认关闭，只有你明确同意后才启用；你可以随时在「设置」中撤回同意、导出或删除全部个人资料。\n\n以 GPL-3.0-only 开源，完整源码与许可证见「开源许可与源代码」。</string>
     <string name="settings_made_with">使用 Kotlin 与 Android View 构建</string>
 
     <string name="update_found_title">发现新版本 %1$s</string>
@@ -205,7 +205,7 @@
     <string name="toast_incognito_exited">已退出无痕浏览，浏览数据已清除</string>
     <string name="incognito_save_unsupported">无痕模式下不会保存书签或阅读列表</string>
 
-    <string name="tabs_close_all">全部关闭</string>
+    <string name="tabs_close_all">关闭全部</string>
     <string name="tabs_close_others">关闭其他</string>
     <string name="tabs_incognito_title">无痕标签页</string>
 
@@ -225,7 +225,7 @@
     <string name="toast_blocked_scheme">已拦截不安全的外部链接</string>
 
     <string name="privacy_report_title">隐私报告</string>
-    <string name="privacy_report_message">自安装以来，轻舟浏览器已为你拦截 %1$d 次广告与追踪请求，并将 %2$d 次明文链接升级为 HTTPS。\n\n所有拦截规则与统计均保存在本机，不上传任何数据。</string>
+    <string name="privacy_report_message">自你开始使用轻舟以来，我们已替你挡下 %1$d 次广告与追踪请求，并把 %2$d 次明文链接自动升级为 HTTPS。\n\n这些记录只保存在你的设备上，不会上传给任何人，随时可以清除。</string>
     <string name="site_info_title">站点安全信息</string>
     <string name="site_info_https">使用 HTTPS 加密连接，网页内容在传输过程中受保护。</string>
     <string name="site_info_http">使用未加密的 HTTP 连接，请勿在此类页面输入敏感信息。</string>
@@ -276,7 +276,7 @@
     <string name="settings_export_desc">将书签、历史与阅读列表保存为本地 JSON 文件</string>
     <string name="settings_import_desc">从轻舟导出的 JSON 文件恢复书签与历史</string>
     <string name="settings_section_library">数据备份</string>
-    <string name="privacy_report_top">最常拦截的追踪域名：%1$s</string>
+    <string name="privacy_report_top">最常挡下的追踪域名：%1$s</string>
     <string name="privacy_report_none">暂无追踪域名记录</string>
     <string name="toast_download_complete">下载完成：%1$s</string>
 

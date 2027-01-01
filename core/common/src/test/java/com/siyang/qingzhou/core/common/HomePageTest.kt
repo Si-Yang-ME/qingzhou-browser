@@ -33,10 +33,11 @@ class HomePageTest {
         assertTrue(html.contains("action=\"https://www.baidu.com/s\""))
         assertTrue(html.contains("name=\"wd\""))
         assertTrue(html.contains("<body class=\"dark\">"))
-        assertTrue(html.contains("--reading-bg:#1C3A5E"))
+        assertTrue(html.contains("--reading-bg:rgba(10,132,255,0.22)"))
         assertTrue(html.contains("color-scheme:dark"))
-        assertTrue(html.contains(":root{--bg:#F2F2F7"))
+        assertTrue(html.contains("--card:rgba(255,255,255,0.76)"))
         assertTrue(html.contains("color-scheme:light}"))
+        assertTrue(html.contains("linear-gradient(315deg,#0D1626 0%,#111D30 50%,#080D18 100%)"))
         assertFalse("dark start page must not hardcode a light inline background",
             html.contains("style=\"background:#E5F1FF\""))
         assertTrue(HomePage.build(SearchEngine.BING, null, false).contains("name=\"q\""))
@@ -74,6 +75,21 @@ class HomePageTest {
         assertTrue(html.contains("href=\"http://www.example.org/docs/\""))
         assertTrue(html.contains(">www.example.org</span>"))
         assertTrue(html.contains("example.org/docs"))
+    }
+
+    @Test
+    fun startPageUsesWebViewSafeRgbaColorsAndClickableLinks() {
+        val html = HomePage.build(SearchEngine.BING, null, true)
+        val eightDigitHex = Regex("#[0-9A-Fa-f]{8}\\b")
+        assertFalse("8-digit hex colours are misread as cyan by some WebView builds",
+            eightDigitHex.containsMatchIn(html))
+        assertTrue(html.contains("href=\"https://www.apple.com\""))
+        assertTrue(html.contains("href=\"https://github.com\""))
+        assertTrue(html.contains("href=\"https://zh.wikipedia.org\""))
+        assertTrue(html.contains("href=\"qingzhou://reader\""))
+        assertTrue(html.contains("href=\"qingzhou://privacy\""))
+        assertTrue(html.contains("href=\"qingzhou://read_later\""))
+        assertTrue(html.contains("-webkit-tap-highlight-color:transparent"))
     }
 
     @Test

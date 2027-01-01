@@ -36,7 +36,8 @@ object WebViewConfigurator {
             mediaPlaybackRequiresUserGesture = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             safeBrowsingEnabled = prefs.safeBrowsing()
-            setSupportMultipleWindows(true)
+            // Open _blank links in the current tab instead of dropping unmanaged popup windows.
+            setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
             userAgentString = if (prefs.desktopMode()) UrlUtils.DESKTOP_USER_AGENT else resolvedUa
             defaultTextEncodingName = "utf-8"

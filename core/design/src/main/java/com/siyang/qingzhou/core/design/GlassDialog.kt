@@ -41,11 +41,11 @@ class GlassDialog private constructor(
         val pad = UiUtils.dp(activity, 20f)
         val card = GlassCard(activity).apply {
             setTone(GlassTokens.TONE_PROMINENT)
-            setRadiusDp(26f)
+            setRadiusDp(24f)
         }
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, UiUtils.dp(activity, 20f), pad, UiUtils.dp(activity, 12f))
+            setPadding(pad, UiUtils.dp(activity, 22f), pad, UiUtils.dp(activity, 10f))
         }
         val onSurface = GlassTokens.resolveOnSurface(activity)
         val onVariant = GlassTokens.resolveOnSurfaceVariant(activity)
@@ -66,8 +66,8 @@ class GlassDialog private constructor(
                 text = messageText
                 textSize = 14f
                 setTextColor(onVariant)
-                setLineSpacing(UiUtils.dp(activity, 4f).toFloat(), 1f)
-                setPadding(0, UiUtils.dp(activity, 10f), 0, 0)
+                setLineSpacing(UiUtils.dp(activity, 3f).toFloat(), 1f)
+                setPadding(0, UiUtils.dp(activity, 12f), 0, 0)
                 gravity = if (titleText.isNullOrEmpty()) Gravity.CENTER_HORIZONTAL else Gravity.START
             })
         }
@@ -109,7 +109,7 @@ class GlassDialog private constructor(
 
         val actions = LinearLayout(activity).apply {
             orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-            setPadding(0, UiUtils.dp(activity, 14f), 0, 0)
+            setPadding(0, UiUtils.dp(activity, 18f), 0, 0)
         }
         buttons.forEachIndexed { index, (label, listener) ->
             if (index > 0) {
@@ -245,9 +245,9 @@ class GlassDialog private constructor(
 
     private object ColorUtilsAlpha {
         fun separator(activity: Activity): Int = if (UiUtils.isNightMode(activity)) {
-            Color.parseColor("#33FFFFFF")
+            Color.parseColor("#1AFFFFFF")
         } else {
-            Color.parseColor("#22000000")
+            Color.parseColor("#14000000")
         }
     }
 }

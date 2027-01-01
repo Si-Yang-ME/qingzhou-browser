@@ -860,7 +860,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(MaterialColors.getColor(webContainer ?: this, android.R.attr.colorBackground))
+            setBackgroundResource(com.siyang.qingzhou.core.design.R.drawable.bg_glass_canvas)
         }
         val tab = BrowserTab(nextTabId++, web, url ?: UrlUtils.HOME, title)
         configureWebView(web, tab)
@@ -1895,6 +1895,10 @@ class MainActivity : AppCompatActivity() {
                 tabsSheet?.dismiss()
                 newTab(UrlUtils.HOME, true)
             }
+            override fun onNewIncognitoTab() {
+                tabsSheet?.dismiss()
+                if (!incognito) enterIncognito() else newTab(UrlUtils.HOME, true)
+            }
             override fun onDismiss() {
                 tabsSheet = null
             }
@@ -1967,7 +1971,6 @@ class MainActivity : AppCompatActivity() {
         }
         if (tab.error == null && !tab.reader) {
             tab.setTitle(when {
-                tab.home -> "主页"
                 !view.title.isNullOrBlank() -> view.title!!.trim()
                 else -> UrlUtils.fallbackTitle(tab.url)
             })
@@ -2131,8 +2134,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private inner class TabWebViewClient(private val tab: BrowserTab) : WebViewClient() {
-        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
-            request != null && handleNonWebUrl(tab, view, request.url, request.isForMainFrame)
+        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+            if (request == null) return false
+            val uri = request.url
+            // Links on the local start page are navigated explicitly so baseURL "about:home"
+            // can never leave the tab stuck on the start page with a misleading address bar.
+            if (tab.home && request.isForMainFrame && uri != null) {
+                val scheme = uri.scheme?.lowercase(Locale.ROOT)
+                if (scheme == "http" || scheme == "https") {
+                    loadInto(tab, uri.toString())
+                    return true
+                }
+            }
+            return handleNonWebUrl(tab, view, uri, request.isForMainFrame)
+        }
 
         override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
             if (request != null && !request.isForMainFrame && prefs.blockTrackers() &&

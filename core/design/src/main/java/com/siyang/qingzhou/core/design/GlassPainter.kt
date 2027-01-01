@@ -123,22 +123,24 @@ object GlassPainter {
         val sel = if (selected) 1f else 0f
 
         val subtle = tone == GlassTokens.TONE_SUBTLE
+        // Nested icon buttons are flat by default: only a faint highlight appears while pressed.
+        if (subtle && !pressed) return
         val bodyBase = if (tone == GlassTokens.TONE_DARK) {
             if (night) Color.parseColor("#CC10141D") else Color.parseColor("#B32C2C2E")
         } else if (tone == GlassTokens.TONE_PROMINENT) {
-            if (night) Color.parseColor("#E81C2432") else Color.parseColor("#F5FFFFFF")
+            if (night) Color.parseColor("#1C2534") else Color.parseColor("#FFFFFF")
         } else if (tone == GlassTokens.TONE_TINTED || selected) {
-            if (night) Color.parseColor("#C42A4A7A") else ColorUtils.blendARGB(tint, Color.WHITE, 0.90f)
+            if (night) Color.parseColor("#2C4770") else ColorUtils.blendARGB(tint, Color.WHITE, 0.90f)
         } else if (night) {
-            Color.parseColor("#B81F2736")
+            Color.parseColor("#202A3B")
         } else {
-            Color.parseColor("#D9FFFFFF")
+            Color.parseColor("#FFFFFF")
         }
         val bodyAlpha = when {
             subtle -> if (boost > 0f) (if (night) 0x2E else 0x30) else (if (night) 0x0C else 0x10)
-            tone == GlassTokens.TONE_PROMINENT -> 0xEC
-            tone == GlassTokens.TONE_TINTED -> 0xB8
-            else -> if (night) 0xC8 else 0xD6
+            tone == GlassTokens.TONE_PROMINENT -> 0xFA
+            tone == GlassTokens.TONE_TINTED -> 0xEC
+            else -> if (night) 0xE6 else 0xEE
         }
         @ColorInt val bodyColor = ColorUtils.setAlphaComponent(bodyBase, (bodyAlpha + (boost * 20).toInt()).coerceIn(0, 255))
 
@@ -180,12 +182,13 @@ object GlassPainter {
 
         // Fine 1px-equivalent white specular rim, matching iOS glass sheets; no dark inner ring.
         val stroke = if (strokePx > 0f) strokePx else maxOf(1.5f, min(width, height) * 0.007f)
+        val rimLight = if (night) Color.WHITE else tint
         borderPaint.shader = LinearGradient(
             0f, 0f, width, height,
             intArrayOf(
-                ColorUtils.setAlphaComponent(Color.WHITE, if (night) 0x38 else 0xD8),
-                ColorUtils.setAlphaComponent(Color.WHITE, if (night) 0x18 else 0x88),
-                ColorUtils.setAlphaComponent(Color.WHITE, if (night) 0x22 else 0x70)
+                ColorUtils.setAlphaComponent(rimLight, if (night) 0x28 else 0x38),
+                ColorUtils.setAlphaComponent(rimLight, if (night) 0x14 else 0x22),
+                ColorUtils.setAlphaComponent(rimLight, if (night) 0x1A else 0x28)
             ),
             floatArrayOf(0f, 0.55f, 1f),
             Shader.TileMode.CLAMP

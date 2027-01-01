@@ -196,7 +196,8 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
         val haloCenterX = indicator * segW + segW / 2f
         val haloCenterY = iconTop + iconSize / 2f
         val haloR = iconSize * 1.02f
-        haloPaint.color = ColorUtils.setAlphaComponent(accent, if (night) 0x38 else 0x26)
+        haloPaint.color = if (night) Color.parseColor("#30FFFFFF")
+        else ColorUtils.setAlphaComponent(accent, 0x18)
         canvas.drawCircle(haloCenterX, haloCenterY, haloR, haloPaint)
         val fm = labelPaint.fontMetrics
         val textH = fm.descent - fm.ascent
@@ -239,9 +240,9 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
     }
 
     companion object {
-        /** High-contrast foreground for the tinted glass selection pill in both themes. */
+        /** Neutral high-contrast foreground for the selected tab in both themes. */
         @JvmStatic
         fun activeColor(night: Boolean): Int =
-            if (night) Color.parseColor("#64B5FF") else Color.parseColor("#0055CC")
+            if (night) Color.parseColor("#F5F7FA") else Color.parseColor("#1C1C1E")
     }
 }

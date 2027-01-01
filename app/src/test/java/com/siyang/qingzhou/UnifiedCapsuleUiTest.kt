@@ -14,7 +14,9 @@ import androidx.core.graphics.ColorUtils
 import com.siyang.qingzhou.core.common.HomePage
 import com.siyang.qingzhou.core.common.SearchEngine
 import com.siyang.qingzhou.core.design.GlassCapsuleTabBar
+import com.siyang.qingzhou.core.design.GlassCard
 import com.siyang.qingzhou.core.design.GlassDialog
+import com.siyang.qingzhou.core.design.GlassPainter
 import com.siyang.qingzhou.core.design.GlassIconButton
 import com.siyang.qingzhou.core.design.GlassInputBar
 import com.siyang.qingzhou.core.design.GlassTokens
@@ -85,12 +87,12 @@ class UnifiedCapsuleUiTest {
         assertTrue(html.contains(">09:41</div>"))
         assertTrue(html.contains("常访站点"))
         assertTrue(html.contains("今日一览"))
-        assertTrue(html.contains("已拦截 12 个追踪请求"))
+        assertTrue(html.contains("已为你拦下 12 次追踪请求"))
         assertTrue(html.contains("qingzhou://reader"))
         assertTrue(html.contains("https://www.apple.com"))
         assertTrue(html.contains("https://github.com"))
         assertTrue(html.contains("https://zh.wikipedia.org"))
-        assertTrue(html.contains("radial-gradient("))
+        assertTrue(html.contains("linear-gradient("))
         assertTrue(html.contains("color-scheme:dark"))
         assertTrue(html.contains("default-src 'none'"))
         assertFalse(html.lowercase().contains("<script"))
@@ -148,8 +150,8 @@ class UnifiedCapsuleUiTest {
 
     @Test
     fun capsuleSelectionHasReadableContrastInBothThemes() {
-        val lightBg = ColorUtils.blendARGB(Color.parseColor("#007AFF"), Color.WHITE, 0.78f)
-        val darkBg = ColorUtils.blendARGB(Color.parseColor("#0A84FF"), Color.BLACK, 0.78f)
+        val lightBg = ColorUtils.blendARGB(Color.parseColor("#007AFF"), Color.WHITE, 0.90f)
+        val darkBg = Color.parseColor("#202A3B")
         assertTrue("light selected label contrast must be >= 4.5",
             contrast(GlassCapsuleTabBar.activeColor(false), lightBg) >= 4.5)
         assertTrue("dark selected label contrast must be >= 4.5",
@@ -306,6 +308,29 @@ class UnifiedCapsuleUiTest {
         }
         assertTrue("long option lists must be scrollable", hasScrollView(root))
         dialog.dismiss()
+    }
+
+    @Test
+    fun tabsSheetOffersCompleteSelfDrawnActions() {
+        val activity = createActivity()
+        val root = LayoutInflater.from(activity).inflate(R.layout.dialog_tabs, null)
+        assertTrue("tabs sheet must be a single self-drawn glass card", root is GlassCard)
+        listOf(R.id.tabs_sheet_title, R.id.tabs_search, R.id.tabs_recycler,
+            R.id.btn_new_tab, R.id.btn_new_incognito_tab, R.id.btn_close_others_tabs_sheet,
+            R.id.btn_close_all_tabs_sheet, R.id.btn_tabs_done).forEach { id ->
+            assertNotNull("missing tabs sheet control $id", root.findViewById<View>(id))
+        }
+    }
+
+    @Test
+    fun prominentGlassHidesBackgroundTextInDialogs() {
+        GlassPainter.drawSurface(
+            Canvas(), 300f, 200f, 24f, Color.BLUE, GlassTokens.TONE_PROMINENT, true, false
+        )
+        val paint = GlassPainter::class.java.getDeclaredField("bodyPaint")
+            .apply { isAccessible = true }.get(GlassPainter) as android.graphics.Paint
+        assertTrue("dialog/glass sheet body must be nearly opaque",
+            Color.alpha(paint.color) >= 0xF0)
     }
 
     private fun contrast(a: Int, b: Int): Double {
