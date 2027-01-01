@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package com.siyang.qingzhou
+
+import android.app.Activity
+import android.graphics.Canvas
+import android.view.LayoutInflater
+import android.view.View
+import com.siyang.qingzhou.core.common.HomePage
+import com.siyang.qingzhou.core.common.SearchEngine
+import com.siyang.qingzhou.core.design.GlassCapsuleTabBar
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** 1.4.0: guards the unified capsule navigation and start-page design. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class UnifiedCapsuleUiTest {
+
+    @Test
+    fun phoneShellUsesSingleCapsuleToolbarAndFourTabCapsule() {
+        val activity = createActivity()
+        val w = dp(activity, 360f)
+        val h = dp(activity, 780f)
+        val root = LayoutInflater.from(activity).inflate(R.layout.activity_main, null)
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+        root.draw(Canvas())
+
+        val tabs = root.findViewById<GlassCapsuleTabBar>(R.id.capsule_tabs)
+        assertNotNull("1.4.0 phone shell must expose a capsule tab bar", tabs)
+        assertTrue(tabs!!.measuredWidth > 0 && tabs.measuredHeight > 0)
+        assertNotNull(root.findViewById<View>(R.id.top_capsule))
+        assertNotNull(root.findViewById<View>(R.id.btn_back))
+        assertNotNull(root.findViewById<View>(R.id.btn_forward))
+        assertNotNull(root.findViewById<View>(R.id.btn_theme))
+        assertNotNull(root.findViewById<View>(R.id.btn_star))
+        assertNotNull(root.findViewById<View>(R.id.btn_refresh))
+        assertNotNull(root.findViewById<View>(R.id.btn_more))
+        // All navigation lives in one capsule; the old five circular bottom buttons are gone.
+        assertEquals(null, root.findViewById<View>(R.id.btn_library))
+        assertEquals(null, root.findViewById<View>(R.id.btn_home))
+        assertEquals(null, root.findViewById<View>(R.id.btn_tabs))
+        tabs.setTabs(listOf(
+            GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_home, "起始页"),
+            GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_shield, "隐私"),
+            GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_layers, "标签"),
+            GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_grid, "设置")
+        ))
+        tabs.setBadge(3, 2)
+        tabs.setSelectedTabPosition(2)
+        tabs.draw(Canvas())
+        assertEquals(2, tabs.getSelectedTabPosition())
+    }
+
+    @Test
+    fun startPageMatchesUnifiedIosPreview() {
+        val html = HomePage.build(SearchEngine.BING, null, true,
+            blockedCount = 12L, timeText = "09:41", greeting = "上午好")
+        assertTrue(html.contains("上午好"))
+        assertTrue(html.contains(">09:41</div>"))
+        assertTrue(html.contains("常访站点"))
+        assertTrue(html.contains("今日一览"))
+        assertTrue(html.contains("已拦截 12 个追踪请求"))
+        assertTrue(html.contains("qingzhou://reader"))
+        assertTrue(html.contains("https://www.apple.com"))
+        assertTrue(html.contains("https://github.com"))
+        assertTrue(html.contains("https://zh.wikipedia.org"))
+        assertTrue(html.contains("radial-gradient("))
+        assertTrue(html.contains("color-scheme:dark"))
+        assertTrue(html.contains("default-src 'none'"))
+        assertFalse(html.lowercase().contains("<script"))
+    }
+
+    @Test
+    fun secondaryToolbarsDrawFloatingCapsules() {
+        val activity = createActivity()
+        val w = dp(activity, 360f)
+        val h = dp(activity, 780f)
+        listOf(R.layout.activity_settings, R.layout.activity_library,
+            R.layout.activity_consent, R.layout.activity_legal).forEach { res ->
+            val root = LayoutInflater.from(activity).inflate(res, null)
+            root.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+            )
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+            root.draw(Canvas())
+            val toolbar = root.findViewById<View>(R.id.toolbar)
+            assertNotNull("missing toolbar in ${activity.resources.getResourceEntryName(res)}", toolbar)
+            assertTrue(toolbar!!.measuredHeight > 0)
+        }
+    }
+
+    private fun createActivity(): Activity =
+        Robolectric.buildActivity(Activity::class.java).setup().get().apply {
+            setTheme(com.siyang.qingzhou.core.design.R.style.Theme_Qingzhou)
+        }
+
+    private fun dp(activity: Activity, value: Float): Int =
+        (value * activity.resources.displayMetrics.density).toInt()
+}

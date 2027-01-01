@@ -2,7 +2,7 @@
 
 一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + 自绘液态玻璃 View + 系统 WebView**，采用 iOS 26 Liquid Glass 风格视觉语言（通透折射、镜面高光、双层描边、胶囊控件与 iOS 系统色），全部可见控件本地自绘、零标准控件外观，一套代码覆盖手机、折叠屏、平板、手表及各类异形屏幕。
 
-当前版本：**1.3.9**（`versionCode=10`），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
+当前版本：**1.4.0**（`versionCode=11`），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
 
 ![轻舟浏览器多端界面预览](docs/ui-preview.png)
 
@@ -29,8 +29,8 @@
 | 渲染内核 | 系统 `android.webkit.WebView`，随系统 WebView 更新；`WebViewConfigurator` 集中配置安全与偏好 |
 | 多标签 | 最多 12 个标签；底部弹层支持切换、关闭、新建、搜索标签、「关闭其他」与「全部关闭」；标签列表与当前索引持久化 |
 | 地址栏 | 纯 URL / 裸域名 / `localhost` / IP 自动补全协议；其余输入转为搜索；实时联想书签、历史与搜索建议；点击左侧图标查看站点安全信息；支持粘贴并打开 |
-| 导航 | 后退、前进、主页、刷新、下拉刷新；长按前进/后退弹出当前标签导航历史；带加载进度条与 favicon；桌面/平板支持键盘快捷键 |
-| 起始页 | 内置 `about:home` 本地页面：无 JavaScript、带 CSP、搜索框、快捷入口、隐私报告卡片、稍后阅读卡片与最近书签，浅色/深色自适应 |
+| 导航 | 1.4.0 统一胶囊顶栏（后退、前进、地址、收藏、主题、更多）与底部 4 项胶囊 TabBar（起始页、隐私、标签、设置）；刷新、下拉刷新；长按前进/后退弹出当前标签导航历史；带加载进度条与 favicon；桌面/平板支持键盘快捷键 |
+| 起始页 | 内置 `about:home` 本地页面：无 JavaScript、带 CSP、实时问候语与大时钟、玻璃搜索胶囊、常访站点四宫格（含阅读器入口）、「今日一览」隐私卡片、隐私报告、稍后阅读与最近书签，浅色/深色自适应 |
 | 页内查找 | `WebView.findAllAsync`，上一个/下一个、匹配计数与关键词高亮；顶部查找栏从上方平滑滑入 |
 | 分享与外链 | 系统分享面板分享当前链接；用外部浏览器打开当前页面（可配置） |
 | 网页下载 | 应用内 `DownloadEngine`：HTTPS 断点续传、自动重试、暂停/继续/取消、重复 URL 复用、完成通知与打开/分享；保存到应用私有下载目录，无需存储权限，资料页展示进度、大小与时间 |
@@ -61,6 +61,16 @@
 - **幂等更新状态机**：同一版本已校验通过的缓存 APK 再次点击**直接安装**，绝不重复下载；下载中重复点击复用同一个进度窗口；状态持久化，进程重启后可恢复待安装状态，被强杀的半成品状态会被安全清理。
 - **安装权限引导**：缺少“安装未知应用”权限时打开系统设置，返回后自动继续安装；经 `FileProvider` 拉起系统安装器。
 - **严格信任边界**：APK 与 `.sha256` 仅接受 `https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/<tag>/qingzhou-browser-<tag>.apk` 形式的本项目 Release 资产，拒绝查询参数、路径穿越、外部域名与明文 HTTP。
+
+### 1.4.0 统一胶囊界面与起始页精修
+
+| 类别 | 变更内容 |
+| --- | --- |
+| 一处胶囊、全端一致 | 新增自绘 `GlassCapsuleTabBar`（连续曲率玻璃胶囊 + 滑动选中胶囊 + 图标/文字双行 + 自绘标签数徽章），将旧 5 枚独立圆形底部按钮收敛为「起始页 / 隐私 / 标签 / 设置」4 项；顶栏收敛为单一漂浮玻璃胶囊，涵盖后退、前进、地址、收藏、主题与更多；设置、资料库、同意与法律页的 `GlassToolbar` 同步改为漂浮胶囊 |
+| 起始页对齐官网预览 | 新的 `about:home` 采用深蓝径向渐变背景、问候语与实时大时钟、玻璃搜索胶囊、常访站点四宫格（Apple / GitHub / Wikipedia / 阅读器）、「今日一览」隐私卡片；保留无脚本 CSP、隐私报告、稍后阅读与最近书签；新增 `qingzhou://reader` 内部路由 |
+| 新增功能 | 顶栏一键浅色/深色主题切换（与设置页偏好同步）；更多菜单补充后退/前进/主题入口（功能入口一项不少）；隐私报告新增本机追踪域名明细一键清除 |
+| 全设备适配 | 手机、平板（sw600dp / sw900dp 侧栏与导航轨）、手表统一胶囊材质与透明背景；`AdaptiveWindow` 直接作用于胶囊 TabBar 高度，避免旧底栏高度被覆盖 |
+| 回归检验 | 新增 `UnifiedCapsuleUiTest`：验证 1.4.0 胶囊顶栏与 4 项底栏、起始页时钟/常访/今日一览/深色背景与 CSP、二级页面漂浮胶囊绘制；35 套件 / 188 单测全部通过，Lint 0 Error |
 
 ### 1.3.9 Apple 视觉精修与深色模式全覆盖
 
@@ -322,9 +332,9 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 | 检查项 | 结果 |
 | --- | --- |
-| `test` | **34 个测试套件、184 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
+| `test` | **35 个测试套件、188 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
 | `lint` | **0 Error** |
-| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `efed432dd36e1eaddb6c4374877ef34429fede12c6339bd1e36da496346f56a1`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.3.9`（`versionCode 10`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
+| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `97e512520a8e324e8df9939fb6368b6dbba66d3d4f5f2711d597865328d24486`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.4.0`（`versionCode 11`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
 | 更新链路实测 | 已实测 `latest` API、Releases 列表 API、公开 Atom Feed 与 Release APK 的 HEAD 可达性 |
 
 单元测试覆盖：
@@ -334,7 +344,7 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 - `core:common` 额外包含 `DeviceProfileTest`，覆盖手表、方形、超矮横屏、折叠屏、超宽桌面、超大字体与超长屏等极端窗口。
 - `core:update`：`UpdateCheckerTest`、`UpdatePolicyTest`、`ApkSignatureTest`，覆盖 Linux 风格版本比较、草稿/预发布过滤、JSON 数组与 Atom 标签解析、API 限流时的公开资产构造、SHA-256 清单与冲突检测、缓存复用、退避策略、签名指纹与篡改检测。
 - `core:privacy`：`ConsentPolicyTest`，覆盖缺失/过期同意、隐私默认、逐项撤回、第三方 Cookie 授权前置条件与个人数据导出格式。
-- `app`：`UiLayoutRegressionTest` 覆盖 14 套布局在手机/平板/手表 20 次测量中的尺寸、标签列不被开关吞并、绘制冒烟与 GDPR 默认关闭断言。
+- `app`：`UiLayoutRegressionTest` 覆盖 14 套布局在手机/平板/手表 20 次测量中的尺寸、标签列不被开关吞并、绘制冒烟与 GDPR 默认关闭断言；`DarkModeRegressionTest` 覆盖深色色板、edge-to-edge、inset 幂等、深色图标着色与动态岛胶囊；`UnifiedCapsuleUiTest` 覆盖 1.4.0 胶囊导航与起始页一致性。
 
 **验证边界**：当前构建环境为无图形界面的 Linux 容器，未连接 Android 真机或模拟器，因此上述结果来自编译、JVM 单元测试、Android Lint 与 `apksigner` 校验，尚未进行真机交互与多设备界面实测。
 
@@ -355,7 +365,8 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 ## 资料来源
 
-- `gradle.properties:8-9`：版本真源 `qzVersionName=1.3.9`、`qzVersionCode=10`
+- `gradle.properties:8-9`：版本真源 `qzVersionName=1.4.0`、`qzVersionCode=11`
+- `core/design/src/main/java/com/siyang/qingzhou/core/design/GlassCapsuleTabBar.kt`：1.4.0 自绘胶囊底部导航与徽章
 - `settings.gradle`：12 个 Gradle 模块清单
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateChecker.kt:23-190`：多通道更新检查、Atom 备用通道与资产信任规则
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateDownloader.kt:15-137`：应用内下载、断点续传与完整性校验

@@ -82,6 +82,7 @@ import com.siyang.qingzhou.core.privacy.ConsentStore
 import com.siyang.qingzhou.core.design.IosToast
 import com.siyang.qingzhou.core.design.AdaptiveWindow
 import com.siyang.qingzhou.core.design.GlassButton
+import com.siyang.qingzhou.core.design.GlassCapsuleTabBar
 import com.siyang.qingzhou.core.design.GlassIconButton
 import com.siyang.qingzhou.core.design.GlassProgress
 import com.siyang.qingzhou.core.design.MotionUtils
@@ -96,6 +97,7 @@ import com.siyang.qingzhou.core.navigation.Navigator
 import com.siyang.qingzhou.feature.consent.ConsentActivity
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.util.Calendar
 import java.util.LinkedHashMap
 import java.util.Locale
 
@@ -143,11 +145,12 @@ class MainActivity : AppCompatActivity() {
     private var btnLibrary: GlassIconButton? = null
     private var btnSettings: GlassIconButton? = null
     private var btnTogglePanel: GlassIconButton? = null
+    private var btnTheme: GlassIconButton? = null
+    private var capsuleTabs: GlassCapsuleTabBar? = null
     private var progressBar: GlassProgress? = null
     private var webContainer: FrameLayout? = null
     private var sidePanel: View? = null
     private var sidePanelContent: LinearLayout? = null
-    private var tabCountBadge: TextView? = null
     private var watchTitle: TextView? = null
     private var findBar: View? = null
     private var findInput: EditText? = null
@@ -197,7 +200,7 @@ class MainActivity : AppCompatActivity() {
     private fun applyAdaptiveProfile() {
         val profile = AdaptiveWindow.profileOf(this)
         AdaptiveWindow.applyProfile(findViewById(R.id.address_pill), 0, profile.addressBarHeightDp)
-        AdaptiveWindow.applyProfile(findViewById(R.id.bottom_bar), 0, profile.bottomBarHeightDp)
+        AdaptiveWindow.applyProfile(findViewById(R.id.capsule_tabs), 0, profile.bottomBarHeightDp)
         AdaptiveWindow.applyProfile(findViewById(R.id.nav_rail), profile.navRailWidthDp, 0)
         AdaptiveWindow.applyProfile(findViewById(R.id.side_panel), profile.sidePanelWidthDp, 0)
         AdaptiveWindow.applyPadding(findViewById(R.id.top_bar), profile.horizontalPaddingDp)
@@ -343,6 +346,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         applyPrefsIfChanged()
+        capsuleTabs?.setSelectedTabPosition(0, animate = false)
         updateUiForCurrentTab()
         renderSidePanel()
         refreshTabsSheet()
@@ -423,11 +427,12 @@ class MainActivity : AppCompatActivity() {
         btnLibrary = findViewById(R.id.btn_library)
         btnSettings = findViewById(R.id.btn_settings)
         btnTogglePanel = findViewById(R.id.btn_toggle_panel)
+        btnTheme = findViewById(R.id.btn_theme)
+        capsuleTabs = findViewById(R.id.capsule_tabs)
         progressBar = findViewById(R.id.progress_bar)
         webContainer = findViewById(R.id.web_container)
         sidePanel = findViewById(R.id.side_panel)
         sidePanelContent = findViewById(R.id.side_panel_content)
-        tabCountBadge = findViewById(R.id.tab_count_badge)
         watchTitle = findViewById(R.id.watch_title)
         findBar = findViewById(R.id.find_bar)
         findInput = findViewById(R.id.find_input)
@@ -478,6 +483,22 @@ class MainActivity : AppCompatActivity() {
         btnSettings?.setOnClickListener { startActivity(Navigator.settingsIntent(this)) }
         btnTogglePanel?.setOnClickListener { toggleSidePanel() }
         btnStar?.setOnClickListener { toggleBookmark() }
+        btnTheme?.setOnClickListener { toggleThemeMode() }
+        capsuleTabs?.setTabs(listOf(
+            GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_home, getString(R.string.tab_home)),
+            GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_shield, getString(R.string.tab_privacy)),
+            GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_layers, getString(R.string.tab_tabs)),
+            GlassCapsuleTabBar.CapsuleTab(R.drawable.ic_grid, getString(R.string.tab_settings))
+        ))
+        capsuleTabs?.onTabSelected = { index ->
+            when (index) {
+                0 -> navigateToUrl(UrlUtils.HOME)
+                1 -> showPrivacyReport()
+                2 -> showTabsSheet()
+                3 -> startActivity(Navigator.settingsIntent(this))
+            }
+        }
+        capsuleTabs?.onTabReselected = { index -> if (index == 0) reloadCurrent() }
         watchTitle?.setOnClickListener { showWatchUrlDialog() }
         errorRetry?.setOnClickListener { retryCurrentError() }
         findViewById<View>(R.id.side_all)?.setOnClickListener { openLibrary(NavContracts.TAB_BOOKMARKS) }
@@ -871,10 +892,21 @@ class MainActivity : AppCompatActivity() {
         if (tab === current) updateUiForCurrentTab()
     }
 
-    private fun buildHomeHtml(): String = HomePage.build(
-        prefs.searchEngine(), database.recentBookmarks(6), UiUtils.isNightMode(this),
-        prefs.blockedRequests(), prefs.httpsUpgrades(), database.getReadingItems().size
-    )
+    private fun buildHomeHtml(): String {
+        val now = Calendar.getInstance()
+        val hour = now.get(Calendar.HOUR_OF_DAY)
+        val greeting = getString(when {
+            hour < 12 -> R.string.greeting_morning
+            hour < 18 -> R.string.greeting_afternoon
+            else -> R.string.greeting_evening
+        })
+        val timeText = String.format(Locale.ROOT, "%02d:%02d", hour, now.get(Calendar.MINUTE))
+        return HomePage.build(
+            prefs.searchEngine(), database.recentBookmarks(6), UiUtils.isNightMode(this),
+            prefs.blockedRequests(), prefs.httpsUpgrades(), database.getReadingItems().size,
+            timeText, greeting
+        )
+    }
 
     private fun closeTab(tab: BrowserTab?) {
         if (tab == null) return
@@ -1006,15 +1038,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateTabCountBadge(animate: Boolean = false) {
         val count = tabs.size
-        tabCountBadge?.let { badge ->
-            if (count > 1) {
-                badge.text = if (count > 99) "99+" else count.toString()
-                badge.visibility = View.VISIBLE
-            } else {
-                badge.visibility = View.GONE
-            }
-            if (animate) MotionUtils.pulse(badge)
-        }
+        capsuleTabs?.setBadge(count, 2)
         btnTabs?.contentDescription = getString(R.string.tabs_title, count)
     }
 
@@ -1258,6 +1282,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun onMenuAction(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.action_back_nav -> goBack()
+            R.id.action_forward_nav -> goForward()
+            R.id.action_theme -> toggleThemeMode()
             R.id.action_new_tab -> newTab(UrlUtils.HOME, true)
             R.id.action_new_incognito_tab -> if (!incognito) enterIncognito() else newTab(UrlUtils.HOME, true)
             R.id.action_incognito -> if (incognito) exitIncognito() else enterIncognito()
@@ -1328,6 +1355,14 @@ class MainActivity : AppCompatActivity() {
         }
         tabs.clear()
         current = null
+    }
+
+    private fun toggleThemeMode() {
+        val next = if (UiUtils.isNightMode(this)) 1 else 2
+        prefs.setThemeMode(next)
+        UiUtils.applyThemeMode(next)
+        UiUtils.syncSystemBars(this)
+        IosToast.show(this, getString(if (next == 2) R.string.action_theme_dark else R.string.action_theme_light))
     }
 
     private fun updateIncognitoUi() {
@@ -1471,6 +1506,10 @@ class MainActivity : AppCompatActivity() {
             .setMessage(getString(R.string.privacy_report_message,
                 prefs.blockedRequests(), prefs.httpsUpgrades()) +
                 "\n\n" + getString(R.string.privacy_report_top, top))
+            .setNeutralButton(R.string.action_clear) { _, _ ->
+                privacyStats.clear()
+                IosToast.show(this, R.string.toast_privacy_stats_cleared)
+            }
             .setPositiveButton(R.string.action_close, null)
             .show()
     }
@@ -2004,7 +2043,7 @@ class MainActivity : AppCompatActivity() {
             if (!mainFrame) return true
             when (uri.host) {
                 "privacy" -> showPrivacyReport()
-                "read_later" -> openLibrary(NavContracts.TAB_READ_LATER)
+                "read_later", "reader" -> openLibrary(NavContracts.TAB_READ_LATER)
                 "bookmarks" -> openLibrary(NavContracts.TAB_BOOKMARKS)
                 "home" -> loadInto(tab, UrlUtils.HOME)
             }

@@ -328,4 +328,23 @@
     <string name="toast_data_deleted">全部个人数据已删除，请重新作出隐私选择</string>
     <string name="settings_delete_data_confirm_title">删除全部个人数据？</string>
     <string name="settings_delete_data_confirm_message">将永久删除本机所有书签、历史、阅读列表、下载记录与文件、Cookie、网站存储及同意记录，并回到首次隐私选择界面。此操作不可撤销。</string>
+
+    <!-- 1.4.0: unified capsule navigation & start page -->
+    <string name="tab_home">起始页</string>
+    <string name="tab_privacy">隐私</string>
+    <string name="tab_tabs">标签</string>
+    <string name="tab_settings">设置</string>
+    <string name="action_theme">外观主题</string>
+    <string name="action_theme_light">浅色外观</string>
+    <string name="action_theme_dark">深色外观</string>
+    <string name="action_theme_system">跟随系统</string>
+    <string name="action_forward_nav">前进</string>
+    <string name="action_back_nav">后退</string>
+    <string name="greeting_morning">上午好</string>
+    <string name="greeting_afternoon">下午好</string>
+    <string name="greeting_evening">晚上好</string>
+    <string name="home_frequent_title">常访站点</string>
+    <string name="home_today_title">今日一览</string>
+    <string name="home_today_desc">隐私优先，每次连接都由你决定。已拦截 %1$d 个追踪请求 · 无痕模式可用</string>
+    <string name="toast_privacy_stats_cleared">已清除本机追踪域名明细</string>
 </resources>

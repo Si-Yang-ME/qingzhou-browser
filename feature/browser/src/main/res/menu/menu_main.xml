@@ -2,6 +2,15 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
+        android:id="@+id/action_back_nav"
+        android:title="@string/action_back_nav" />
+    <item
+        android:id="@+id/action_forward_nav"
+        android:title="@string/action_forward_nav" />
+    <item
+        android:id="@+id/action_theme"
+        android:title="@string/action_theme" />
+    <item
         android:id="@+id/action_new_tab"
         android:title="@string/action_new_tab" />
     <item

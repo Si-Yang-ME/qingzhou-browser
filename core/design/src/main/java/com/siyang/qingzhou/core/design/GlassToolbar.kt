@@ -104,14 +104,22 @@ class GlassToolbar @JvmOverloads constructor(
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
+        val insetX = GlassTokens.dp(context, 4f)
+        val insetY = GlassTokens.dp(context, 4f)
+        val bw = w - insetX * 2f
+        val bh = h - insetY * 2f
+        if (bw <= 0f || bh <= 0f) return
+        // 1.4.0: floating continuous-curvature capsule matches the browser shell.
         GlassPainter.drawSurface(
-            canvas, w, h, 0f,
+            canvas, bw, bh, bh / 2f,
             GlassTokens.resolveAccent(context), GlassTokens.TONE_NORMAL,
             UiUtils.isNightMode(context), false
         )
+        canvas.save()
+        canvas.translate(insetX, insetY)
 
-        val navCx = navButton.left + navButton.width / 2f
-        val navCy = navButton.top + navButton.height / 2f
+        val navCx = navButton.left + navButton.width / 2f - insetX
+        val navCy = navButton.top + navButton.height / 2f - insetY
         val navR = min(navButton.width, navButton.height) / 2f
         canvas.save()
         canvas.translate(navCx - navR, navCy - navR)
@@ -130,24 +138,25 @@ class GlassToolbar @JvmOverloads constructor(
             d.draw(canvas)
         }
 
-        val leftBound = navButton.right + GlassTokens.dp(context, 10f)
-        val rightBound = w - GlassTokens.dp(context, 12f)
+        val leftBound = navButton.right + GlassTokens.dp(context, 10f) - insetX
+        val rightBound = bw - GlassTokens.dp(context, 12f)
         titlePaint.color = GlassTokens.resolveOnSurface(context)
         subtitlePaint.color = GlassTokens.resolveOnSurfaceVariant(context)
         if (subtitle.isEmpty()) {
             val fm = titlePaint.fontMetrics
-            val y = h / 2f - (fm.ascent + fm.descent) / 2f
+            val y = bh / 2f - (fm.ascent + fm.descent) / 2f
             canvas.drawText(title.toString(), leftBound, y, titlePaint,
                 maxWidth = (rightBound - leftBound).coerceAtLeast(1f))
         } else {
             val tfm = titlePaint.fontMetrics
             val sfm = subtitlePaint.fontMetrics
             val total = (tfm.descent - tfm.ascent) + (sfm.descent - sfm.ascent)
-            canvas.drawText(title.toString(), leftBound, h / 2f - total / 2f - tfm.ascent,
+            canvas.drawText(title.toString(), leftBound, bh / 2f - total / 2f - tfm.ascent,
                 titlePaint, maxWidth = (rightBound - leftBound).coerceAtLeast(1f))
-            canvas.drawText(subtitle.toString(), leftBound, h / 2f + total / 2f - sfm.ascent,
+            canvas.drawText(subtitle.toString(), leftBound, bh / 2f + total / 2f - sfm.ascent,
                 subtitlePaint, maxWidth = (rightBound - leftBound).coerceAtLeast(1f))
         }
+        canvas.restore()
     }
 
     private fun Canvas.drawText(
