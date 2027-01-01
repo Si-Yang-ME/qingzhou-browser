@@ -185,7 +185,8 @@ class DownloadEngine private constructor(context: Context) {
         } catch (_: Exception) {
             null
         } ?: File(app.filesDir, "downloads")
-        if (!base.exists() && !base.mkdirs()) return app.filesDir
+        // Must stay inside the paths declared by file_paths.xml so open/share always work.
+        if (!base.exists() && !base.mkdirs()) return File(app.filesDir, "downloads").apply { mkdirs() }
         return base
     }
 
@@ -236,17 +237,15 @@ class DownloadEngine private constructor(context: Context) {
                 var resumeFrom = if (part.isFile) part.length() else 0L
                 var conn = openConnection(task.url, resumeFrom)
                 var code = conn.responseCode
-                // Redirects must not silently escape the HTTP(S) URL allowlist.
-                if (!DownloadRules.isAllowedUrl(conn.url?.toString())) {
-                    conn.disconnect()
-                    throw IOException("重定向目标不受支持")
-                }
+                // Redirects must not silently escape the HTTP(S) allowlist or downgrade TLS.
+                ensureSafeRedirect(conn, task.url)
                 if (code == 206 && !DownloadRules.canResume(code, conn.getHeaderField("Content-Range"), resumeFrom)) {
                     conn.disconnect()
                     part.delete()
                     resumeFrom = 0L
                     conn = openConnection(task.url, 0L)
                     code = conn.responseCode
+                    ensureSafeRedirect(conn, task.url)
                 }
                 if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
                     conn.disconnect()
@@ -378,6 +377,14 @@ class DownloadEngine private constructor(context: Context) {
         userAgent?.let { conn.setRequestProperty("User-Agent", it) }
         if (resumeFrom > 0L) conn.setRequestProperty("Range", "bytes=$resumeFrom-")
         return conn
+    }
+
+    /** Blocks redirects to unsupported schemes and HTTPS -> plaintext downgrades. */
+    private fun ensureSafeRedirect(conn: HttpURLConnection, originalUrl: String) {
+        if (!DownloadRules.isSafeRedirect(originalUrl, conn.url?.toString())) {
+            conn.disconnect()
+            throw IOException("重定向目标不受支持")
+        }
     }
 
     private fun finishPaused(task: DownloadTask) {

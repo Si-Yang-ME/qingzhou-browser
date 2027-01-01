@@ -41,8 +41,9 @@ object UpdateInstaller {
 
     /** Launches installation only after integrity, package name and signing certificate checks. */
     @JvmStatic
-    fun launchInstall(context: Context, apk: File): Boolean {
-        if (!UpdateDownloader.verifyApkIntegrity(context, apk, "")) {
+    @JvmOverloads
+    fun launchInstall(context: Context, apk: File, expectedSha256: String = ""): Boolean {
+        if (!UpdateDownloader.verifyApkIntegrity(context, apk, expectedSha256)) {
             IosToast.show(context, R.string.update_signature_mismatch)
             return false
         }

@@ -8,6 +8,7 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.siyang.qingzhou.core.design.AdaptiveWindow
+import com.siyang.qingzhou.core.design.DialogScroll
 import com.siyang.qingzhou.core.design.GlassButton
 import com.siyang.qingzhou.core.design.GlassCard
 import com.siyang.qingzhou.core.design.GlassProgress
@@ -33,7 +34,7 @@ internal class UpdateProgressDialog(
     init {
         val pad = UiUtils.dp(activity, 20f)
         val card = GlassCard(activity).apply {
-            setTone(GlassTokens.TONE_NORMAL)
+            setTone(GlassTokens.TONE_PROMINENT)
             setRadiusDp(26f)
         }
         val root = LinearLayout(activity).apply {
@@ -81,7 +82,17 @@ internal class UpdateProgressDialog(
         root.addView(detailView)
         root.addView(bar)
         root.addView(cancel)
-        card.addView(root)
+        card.addView(
+            DialogScroll(activity).apply {
+                addView(root, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ))
+            },
+            android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
 
         dialog = android.app.Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar).apply {
             setContentView(card)

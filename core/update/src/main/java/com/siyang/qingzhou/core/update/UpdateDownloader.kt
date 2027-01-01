@@ -21,6 +21,9 @@ object UpdateDownloader {
 
     private const val BUFFER_SIZE = 8192
     private const val MAX_APK_BYTES = 100L * 1024 * 1024
+    private const val MAX_ZIP_ENTRIES = 4096
+    private const val MAX_ENTRY_BYTES = 100L * 1024 * 1024
+    private const val MAX_INFLATED_BYTES = 200L * 1024 * 1024
     private const val MAX_MANIFEST_BYTES = 8192
     private const val MAX_ATTEMPTS = 3
     private const val CONNECT_TIMEOUT_MS = 5000
@@ -159,14 +162,23 @@ object UpdateDownloader {
         return try {
             ZipFile(apk).use { zip ->
                 var hasManifest = false
+                var entriesChecked = 0
+                var inflated = 0L
                 val entries = zip.entries()
                 while (entries.hasMoreElements()) {
                     val entry = entries.nextElement()
+                    if (++entriesChecked > MAX_ZIP_ENTRIES) return false
                     if (entry.name == "AndroidManifest.xml") hasManifest = true
                     if (entry.isDirectory) continue
+                    if (entry.size > MAX_ENTRY_BYTES) return false
                     zip.getInputStream(entry).use { input ->
                         val buffer = ByteArray(BUFFER_SIZE)
-                        while (input.read(buffer) != -1) { /* forces CRC verification */ }
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count == -1) break
+                            inflated += count
+                            if (inflated > MAX_INFLATED_BYTES) return false
+                        }
                     }
                 }
                 if (!hasManifest) return false

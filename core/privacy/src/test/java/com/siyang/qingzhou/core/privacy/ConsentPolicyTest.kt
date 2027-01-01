@@ -67,10 +67,10 @@ class ConsentPolicyTest {
     fun exportContainsAllCategories() {
         val json = PersonalDataExport.build(
             emptyList(), emptyList(), emptyList(), emptyList(),
-            JSONObject().put("valid", true)
+            JSONObject().put("valid", true), "1.5.1"
         )
         assertEquals("qingzhou-personal-data", json.getString("format"))
-        assertEquals("1.3.8", json.getString("app_version"))
+        assertEquals("1.5.1", json.getString("app_version"))
         assertTrue(json.getJSONObject("consent").getBoolean("valid"))
     }
 }

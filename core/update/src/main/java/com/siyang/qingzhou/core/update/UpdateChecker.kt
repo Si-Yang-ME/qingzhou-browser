@@ -148,8 +148,12 @@ object UpdateChecker {
             var failures = 0
             while (System.currentTimeMillis() < deadline) {
                 val remaining = deadline - System.currentTimeMillis()
-                val taken = completion.poll(remaining.coerceAtLeast(1L), TimeUnit.MILLISECONDS)?.get()
-                    ?: break
+                val taken = try {
+                    completion.poll(remaining.coerceAtLeast(1L), TimeUnit.MILLISECONDS)?.get()
+                } catch (_: Exception) {
+                    failures++
+                    continue
+                } ?: break
                 if (generation != checkGeneration) return FetchOutcome(null, false)
                 if (taken.outcome.info != null) {
                     if (taken.source == Source.ATOM) {
@@ -157,10 +161,14 @@ object UpdateChecker {
                         atomResult = taken
                         val graceEnd = System.currentTimeMillis() + API_GRACE_MS
                         while (System.currentTimeMillis() < graceEnd) {
-                            val extra = completion.poll(
-                                (graceEnd - System.currentTimeMillis()).coerceAtLeast(1L),
-                                TimeUnit.MILLISECONDS
-                            )?.get() ?: break
+                            val extra = try {
+                                completion.poll(
+                                    (graceEnd - System.currentTimeMillis()).coerceAtLeast(1L),
+                                    TimeUnit.MILLISECONDS
+                                )?.get()
+                            } catch (_: Exception) {
+                                null
+                            } ?: break
                             if (extra.outcome.info != null && extra.source != Source.ATOM) {
                                 return remember(extra.outcome)
                             }

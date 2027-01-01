@@ -109,6 +109,16 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun redirectHostGuardRejectsPlaintextAndSpoofedHosts() {
+        assertTrue(UpdateChecker.isTrustedRedirectHost("https://objects.githubusercontent.com/asset"))
+        assertTrue(UpdateChecker.isTrustedRedirectHost("https://me.pkxrwe.cn/releases/latest.json"))
+        assertFalse(UpdateChecker.isTrustedRedirectHost("http://github.com/Si-Yang-ME/qingzhou-browser"))
+        assertFalse(UpdateChecker.isTrustedRedirectHost("https://github.com.evil.example/asset"))
+        assertFalse(UpdateChecker.isTrustedRedirectHost("https://github.com@evil.example/asset"))
+        assertFalse(UpdateChecker.isTrustedRedirectHost(null))
+    }
+
+    @Test
     fun extractsStableTagsFromAtomFeed() {
         val feed = "<feed><entry><title>v1.3.2</title></entry>" +
             "<entry><title>v1.4-rc1</title></entry>" +

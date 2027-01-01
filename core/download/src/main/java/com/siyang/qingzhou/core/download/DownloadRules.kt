@@ -22,6 +22,15 @@ object DownloadRules {
         }
     }
 
+    /** True when a redirect stays within the allowlist and never downgrades HTTPS to HTTP. */
+    fun isSafeRedirect(originalUrl: String?, finalUrl: String?): Boolean {
+        if (!isAllowedUrl(finalUrl)) return false
+        if (originalUrl?.startsWith("https://", ignoreCase = true) == true &&
+            finalUrl?.startsWith("https://", ignoreCase = true) != true
+        ) return false
+        return true
+    }
+
     fun sanitizeFileName(raw: String?, fallback: String = "download"): String {
         val candidate = raw?.trim().orEmpty()
             .replace(INVALID_NAME, "_")

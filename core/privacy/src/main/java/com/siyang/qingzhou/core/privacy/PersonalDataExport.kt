@@ -16,12 +16,13 @@ object PersonalDataExport {
         history: List<JSONObject>,
         readingList: List<JSONObject>,
         downloads: List<JSONObject>,
-        consent: JSONObject
+        consent: JSONObject,
+        appVersion: String = "unknown"
     ): JSONObject = JSONObject().apply {
         put("format", EXPORT_FORMAT)
         put("export_version", EXPORT_VERSION)
         put("exported_at_millis", System.currentTimeMillis())
-        put("app_version", "1.3.8")
+        put("app_version", appVersion)
         put("notice", "All data below is stored locally on your device; no account or server copy exists.")
         put("consent", consent)
         put("bookmarks", toArray(bookmarks))

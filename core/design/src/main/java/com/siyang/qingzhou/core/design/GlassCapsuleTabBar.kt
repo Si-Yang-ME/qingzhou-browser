@@ -124,9 +124,10 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
     }
 
     private fun indexAt(x: Float): Int {
-        if (tabs.isEmpty() || width <= 0) return -1
-        val segW = width / tabs.size.toFloat()
-        return max(0, min(tabs.size - 1, (x / segW).toInt()))
+        val usable = width - paddingLeft - paddingRight
+        if (tabs.isEmpty() || usable <= 0) return -1
+        val segW = usable / tabs.size.toFloat()
+        return max(0, min(tabs.size - 1, ((x - paddingLeft) / segW).toInt()))
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -185,7 +186,8 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
             strokePx = GlassTokens.dp(context, 1f)
         )
 
-        val segW = w / tabs.size
+        val segW = (w - paddingLeft - paddingRight) / tabs.size
+        val left = paddingLeft.toFloat()
         val pad = max(3f, h * 0.075f)
         val iconSize = GlassTokens.dp(context, 20f)
 
@@ -193,7 +195,7 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
         val iconTop = (h - (iconSize + GlassTokens.dp(context, 4f) + labelPaint.fontMetrics.let {
             it.descent - it.ascent
         })) / 2f
-        val haloCenterX = indicator * segW + segW / 2f
+        val haloCenterX = left + indicator * segW + segW / 2f
         val haloCenterY = iconTop + iconSize / 2f
         val haloR = iconSize * 1.02f
         haloPaint.color = if (night) Color.parseColor("#30FFFFFF")
@@ -210,7 +212,7 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
         for (i in tabs.indices) {
             val near = 1f - min(1f, abs(indicator - i))
             val color = androidx.core.graphics.ColorUtils.blendARGB(offColor, activeColor, near)
-            val cx = i * segW + segW / 2f
+            val cx = left + i * segW + segW / 2f
             icons.getOrNull(i)?.let { d ->
                 d.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
                 val s = iconSize.toInt()

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<network-security-config>
+    <!-- A browser must allow user-initiated http:// navigation (local devices, legacy sites).
+         Mixed content is blocked in WebSettings; HTTPS-first and no silent downgrade are
+         enforced in code. Update/download endpoints are pinned to HTTPS as defence in depth. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">pkxrwe.cn</domain>
+    </domain-config>
+</network-security-config>

@@ -2,7 +2,7 @@
 
 一个“麻雀虽小、五脏俱全”的原生 Android 浏览器：**Kotlin + 自绘液态玻璃 View + 系统 WebView**，采用 iOS 26 Liquid Glass 风格视觉语言（通透蓝调磨砂、镜面高光、1dp 极细白边、单层胶囊与 iOS 系统色），全部可见控件本地自绘、零标准控件外观，一套代码覆盖手机、折叠屏、平板、手表及各类异形屏幕。
 
-当前版本：**1.5.0**（`versionCode=14`），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
+当前版本：**1.5.1**（`versionCode=15`），代码按 `core` 与 `feature` 分层拆分为 12 个 Gradle 模块；以 **GPL-3.0-only** 开源，并依据欧盟 GDPR / ePrivacy 实现明示同意与数据主体权利交互。
 
 ![轻舟浏览器多端界面预览](docs/ui-preview.png)
 
@@ -61,6 +61,15 @@
 - **幂等更新状态机**：同一版本已校验通过的缓存 APK 再次点击**直接安装**，绝不重复下载；下载中重复点击复用同一个进度窗口；状态持久化，进程重启后可恢复待安装状态，被强杀的半成品状态会被安全清理。
 - **安装权限引导**：缺少“安装未知应用”权限时打开系统设置，返回后自动继续安装；经 `FileProvider` 拉起系统安装器。
 - **严格信任边界**：APK 与 `.sha256` 仅接受 `https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/<tag>/qingzhou-browser-<tag>.apk` 形式的本项目 Release 资产，拒绝查询参数、路径穿越、外部域名与明文 HTTP。
+
+### 1.5.1 安全加固与体验修复
+
+| 类别 | 变更内容 |
+| --- | --- |
+| 安全加固 | 移除 HTTPS 失败后的自动明文降级与主机降级记忆；新增网络配置将 GitHub 与官网镜像固定为 HTTPS；下载重定向禁止 HTTPS→HTTP；恢复待安装更新与拉起安装器前均复核已保存的 SHA-256；APK 校验增加 ZIP 条目数、单文件大小与解压总量上限；更新并发探测异常兜底；`qingzhou://` 内部动作仅允许由本地起始页触发 |
+| 逻辑与健壮性 | 底部胶囊导航不再在每次返回时强制重置为起始页；GDPR 个人资料导出写入真实版本号；下载目录兜底路径与 FileProvider 白名单对齐；标签面板关闭回调去重并缓存搜索过滤结果 |
+| 界面一致性 | 更新提示与下载进度弹窗统一近不透明玻璃并支持限高滚动；弹窗按钮等宽排布；胶囊导航绘制与点击热区扣齐内边距 |
+| 可验证性 | 新增 4 条回归测试（下载重定向、更新主机白名单、弹窗限高、清单网络规则），总计 18 套件 / 116 单测通过 |
 
 ### 1.5.0 交互修复、标签页重做与视觉统一
 
@@ -361,9 +370,9 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 | 检查项 | 结果 |
 | --- | --- |
-| `test` | **18 个测试套件、112 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
+| `test` | **18 个测试套件、116 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
 | `lint` | **0 Error** |
-| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `c05c2a487fe5d720ec706e910aa28c259f8b4498e04e3bbeed551b6f96da9c5f`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.5.0`（`versionCode 14`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
+| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `2cba61faa917ddf6256ab21fe98d737061353c9b7352e1e8304363d8e22605e9`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.5.1`（`versionCode 15`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
 | 更新链路实测 | 已实测 `latest` API、Releases 列表 API、公开 Atom Feed 与 Release APK 的 HEAD 可达性 |
 
 单元测试覆盖：
@@ -394,7 +403,7 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 ## 资料来源
 
-- `gradle.properties:8-9`：版本真源 `qzVersionName=1.5.0`、`qzVersionCode=14`
+- `gradle.properties:8-9`：版本真源 `qzVersionName=1.5.1`、`qzVersionCode=15`
 - `core/design/src/main/java/com/siyang/qingzhou/core/design/GlassCapsuleTabBar.kt`：1.4.0 自绘胶囊底部导航与徽章
 - `settings.gradle`：12 个 Gradle 模块清单
 - `core/update/src/main/java/com/siyang/qingzhou/core/update/UpdateChecker.kt:23-190`：多通道更新检查、Atom 备用通道与资产信任规则

@@ -357,4 +357,6 @@
     <string name="quick_close_all_tabs">关闭全部标签</string>
     <string name="quick_downloads">下载管理</string>
     <string name="update_sha256_label">SHA-256\n%1$s</string>
+    <!-- 1.5.1: security hardening messages -->
+    <string name="toast_internal_scheme_blocked">已阻止网页跳转到浏览器内部页面</string>
 </resources>

@@ -58,6 +58,7 @@ internal class TabsSheet(
     private var allTabs: List<BrowserTab> = tabs
     private var current: BrowserTab? = current
     private var query = ""
+    private var filtered: List<BrowserTab> = tabs.toList()
 
     init {
         @SuppressLint("InflateParams")
@@ -65,7 +66,6 @@ internal class TabsSheet(
         dialog = Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar).apply {
             setContentView(root)
             setCancelable(true)
-            setOnCancelListener { callbacks.onDismiss() }
             setOnDismissListener { callbacks.onDismiss() }
             window?.apply {
                 setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
@@ -92,6 +92,7 @@ internal class TabsSheet(
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: android.text.Editable?) {
                 query = s?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+                refreshVisibleTabs()
                 adapter.notifyDataSetChanged()
             }
         })
@@ -107,6 +108,7 @@ internal class TabsSheet(
     fun update(tabs: List<BrowserTab>, current: BrowserTab?) {
         allTabs = tabs.toList()
         this.current = current
+        refreshVisibleTabs()
         adapter.notifyDataSetChanged()
         sheetTitle.text = context.getString(R.string.tabs_title, allTabs.size)
     }
@@ -129,9 +131,8 @@ internal class TabsSheet(
 
     fun isShowing(): Boolean = dialog.isShowing
 
-    private fun visibleTabs(): List<BrowserTab> {
-        if (query.isEmpty()) return allTabs
-        return allTabs.filter {
+    private fun refreshVisibleTabs() {
+        filtered = if (query.isEmpty()) allTabs else allTabs.filter {
             it.displayTitle().lowercase(Locale.ROOT).contains(query) ||
                 it.url.lowercase(Locale.ROOT).contains(query)
         }
@@ -145,7 +146,7 @@ internal class TabsSheet(
         }
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
-            val tab = visibleTabs()[position]
+            val tab = filtered[position]
             val selected = tab === current
             holder.title.text = tab.displayTitle()
             holder.url.text = if (tab.home) "轻舟浏览器 · 本地主页" else UrlUtils.prettyUrl(tab.url)
@@ -188,7 +189,7 @@ internal class TabsSheet(
             }
         }
 
-        override fun getItemCount(): Int = visibleTabs().size
+        override fun getItemCount(): Int = filtered.size
 
         inner class Holder(itemView: View) : RecyclerView.ViewHolder(itemView) {
             val card: GlassCard = itemView.findViewById(R.id.tab_card)

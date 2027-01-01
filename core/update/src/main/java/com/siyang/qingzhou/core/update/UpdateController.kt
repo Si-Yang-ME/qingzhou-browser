@@ -103,8 +103,9 @@ object UpdateController {
         if (state == UpdatePolicy.State.READY && prefs.updatePendingInstall() && version.isNotEmpty()) {
             val info = UpdateInfo(version = version)
             val apk = UpdateDownloader.cachedApk(activity, info)
-            if (apk.isFile && UpdateDownloader.verifyApkIntegrity(activity, apk, "")) {
-                installPrepared(activity, apk, version, prefs, prefs.updateExpectedSha256())
+            val expected = prefs.updateExpectedSha256()
+            if (apk.isFile && UpdateDownloader.verifyApkIntegrity(activity, apk, expected)) {
+                installPrepared(activity, apk, version, prefs, expected)
                 return
             }
         }
@@ -207,7 +208,7 @@ object UpdateController {
         }
         prefs.setUpdateState(UpdatePolicy.State.INSTALLING.name)
         prefs.setUpdatePendingInstall(true)
-        val started = UpdateInstaller.launchInstall(activity, apk)
+        val started = UpdateInstaller.launchInstall(activity, apk, expected)
         if (started) {
             prefs.setUpdatePendingInstall(false)
             IosToast.show(activity, R.string.update_install_started)

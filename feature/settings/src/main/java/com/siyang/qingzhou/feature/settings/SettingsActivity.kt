@@ -97,7 +97,8 @@ class SettingsActivity : AppCompatActivity() {
                     .put("state", task.state.name).put("created_at", task.createdAt)
             }
             val payload = PersonalDataExport.build(
-                bookmarks, history, reading, downloads, ConsentStore(this).exportJson()
+                bookmarks, history, reading, downloads, ConsentStore(this).exportJson(),
+                BuildConfig.VERSION_NAME
             )
             contentResolver.openOutputStream(uri)?.use { out ->
                 out.write(payload.toString(2).toByteArray(Charsets.UTF_8))

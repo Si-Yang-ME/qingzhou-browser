@@ -127,7 +127,6 @@ class MainActivity : AppCompatActivity() {
     private var incognito = false
     private var lastProgress = 100
     private var autoReaderAfterLoad: BrowserTab? = null
-    private val httpsFailedHosts = HashSet<String>()
     private val httpsAttempts = HashSet<String>()
     private val privacyStats = PrivacyStats()
     private val suggestionTargets = LinkedHashMap<String, String>()
@@ -351,7 +350,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
         applyPrefsIfChanged()
-        capsuleTabs?.setSelectedTabPosition(0, animate = false)
         updateUiForCurrentTab()
         renderSidePanel()
         refreshTabsSheet()
@@ -1066,6 +1064,9 @@ class MainActivity : AppCompatActivity() {
         updateNavButtons()
         updateBookmarkUi()
         updateTabCountBadge()
+        // Only the start page owns the home highlight; never reset the user's selected
+        // capsule entry on every resume (e.g. after returning from the tabs sheet).
+        if (tab.home) capsuleTabs?.setSelectedTabPosition(0, animate = false)
         watchTitle?.text = tab.displayTitle()
         if (tab.error != null) showError(tab.error!!) else hideError()
     }
@@ -1393,7 +1394,7 @@ class MainActivity : AppCompatActivity() {
         saveTabs()
         destroyAllTabs()
         incognito = true
-        httpsFailedHosts.clear()
+        httpsAttempts.clear()
         CookieManager.getInstance().setAcceptCookie(false)
         val tab = createTab(UrlUtils.HOME, null)
         tabs.add(tab)
@@ -2018,11 +2019,10 @@ class MainActivity : AppCompatActivity() {
         }
         var failed = request.url?.toString()?.let { canonicalUrl(it) } ?: tab.url
         if (UrlUtils.isHomeUrl(failed)) failed = tab.url
-        if (UrlUtils.isHttps(failed) && httpsAttempts.remove(failed)) {
-            UrlSafety.hostOf(failed)?.let { httpsFailedHosts.add(it) }
-            loadInto(tab, "http://" + failed!!.substring("https://".length))
-            return
-        }
+        // Never silently downgrade HTTPS to plain HTTP. A network attacker could break TLS
+        // and force the browser onto an unauthenticated connection; any HTTP visit must be
+        // an explicit, informed user action (HTTPS-first upgrade, then a clear error page).
+        if (UrlUtils.isHttps(failed)) httpsAttempts.remove(failed)
         val pageError = buildError(error.errorCode, error.description, failed)
         tab.error = pageError
         if (tab === current) {
@@ -2091,7 +2091,7 @@ class MainActivity : AppCompatActivity() {
             if (mainFrame && scheme == "http" && prefs.httpsFirst() && view != null && !tab.reader) {
                 val original = uri.toString()
                 val host = UrlSafety.hostOf(original)
-                if (host != null && !UrlSafety.isLocalHost(host) && host !in httpsFailedHosts) {
+                if (host != null && !UrlSafety.isLocalHost(host)) {
                     val upgraded = UrlSafety.upgradeToHttps(original)
                     if (upgraded != null && upgraded != original) {
                         httpsAttempts.add(upgraded)
@@ -2104,7 +2104,13 @@ class MainActivity : AppCompatActivity() {
             return false
         }
         if (scheme == "qingzhou") {
+            // Internal actions are only reachable from our own local start page, never from
+            // arbitrary web content that could otherwise lure users into internal screens.
             if (!mainFrame) return true
+            if (!tab.home) {
+                IosToast.show(this, R.string.toast_internal_scheme_blocked)
+                return true
+            }
             when (uri.host) {
                 "privacy" -> showPrivacyReport()
                 "read_later", "reader" -> openLibrary(NavContracts.TAB_READ_LATER)

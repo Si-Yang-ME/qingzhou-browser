@@ -9,6 +9,7 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.siyang.qingzhou.core.design.AdaptiveWindow
+import com.siyang.qingzhou.core.design.DialogScroll
 import com.siyang.qingzhou.core.design.GlassButton
 import com.siyang.qingzhou.core.design.GlassCard
 import com.siyang.qingzhou.core.design.GlassTokens
@@ -29,7 +30,7 @@ internal class UpdateOfferDialog(
     init {
         val pad = UiUtils.dp(activity, 20f)
         val card = GlassCard(activity).apply {
-            setTone(GlassTokens.TONE_NORMAL)
+            setTone(GlassTokens.TONE_PROMINENT)
             setRadiusDp(26f)
         }
         val root = LinearLayout(activity).apply {
@@ -75,18 +76,15 @@ internal class UpdateOfferDialog(
             setText(activity.getString(R.string.action_cancel))
             setTone(GlassTokens.TONE_NORMAL)
             textSize = 14f
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, UiUtils.dp(activity, 44f)
-            )
+            layoutParams = LinearLayout.LayoutParams(0, UiUtils.dp(activity, 44f), 1f)
+                .apply { marginEnd = UiUtils.dp(activity, 8f) }
             setOnClickListener { dismiss() }
         }
         val action = GlassButton(activity).apply {
             setText(actionLabel)
             setTone(GlassTokens.TONE_PROMINENT)
             textSize = 14f
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, UiUtils.dp(activity, 44f)
-            ).apply { marginStart = UiUtils.dp(activity, 8f) }
+            layoutParams = LinearLayout.LayoutParams(0, UiUtils.dp(activity, 44f), 1f)
             setOnClickListener {
                 dismiss()
                 onAction()
@@ -97,7 +95,17 @@ internal class UpdateOfferDialog(
         root.addView(actions, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = UiUtils.dp(activity, 12f) })
-        card.addView(root)
+        card.addView(
+            DialogScroll(activity).apply {
+                addView(root, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ))
+            },
+            android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
 
         dialog = android.app.Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar).apply {
             setContentView(card)

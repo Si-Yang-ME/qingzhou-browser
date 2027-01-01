@@ -101,3 +101,16 @@ object UiUtils {
     fun formatTime(millis: Long): String =
         if (millis <= 0) "" else SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(millis))
 }
+
+/** Keeps self-drawn dialog content scrollable on watches and short screens. */
+class DialogScroll(context: Context) : android.widget.ScrollView(context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val maxHeight = UiUtils.dp(
+            context, (AdaptiveWindow.metricsOf(context).heightDp - 40f).coerceAtLeast(180f)
+        )
+        super.onMeasure(
+            widthMeasureSpec,
+            android.view.View.MeasureSpec.makeMeasureSpec(maxHeight, android.view.View.MeasureSpec.AT_MOST)
+        )
+    }
+}

@@ -55,6 +55,16 @@ class DownloadRulesTest {
     }
 
     @Test
+    fun redirectsNeverDowngradeTlsOrEscapeAllowlist() {
+        assertTrue(DownloadRules.isSafeRedirect("https://a.test/f.zip", "https://cdn.a.test/f.zip"))
+        assertTrue(DownloadRules.isSafeRedirect("http://a.test/f.zip", "http://b.test/f.zip"))
+        assertTrue(DownloadRules.isSafeRedirect("http://a.test/f.zip", "https://b.test/f.zip"))
+        assertFalse(DownloadRules.isSafeRedirect("https://a.test/f.zip", "http://a.test/f.zip"))
+        assertFalse(DownloadRules.isSafeRedirect("https://a.test/f.zip", "file:///etc/passwd"))
+        assertFalse(DownloadRules.isSafeRedirect("https://a.test/f.zip", null))
+    }
+
+    @Test
     fun resumeRequiresMatchingRange() {
         assertTrue(DownloadRules.canResume(206, "bytes 100-999/1000", 100))
         assertFalse(DownloadRules.canResume(206, "bytes 50-999/1000", 100))

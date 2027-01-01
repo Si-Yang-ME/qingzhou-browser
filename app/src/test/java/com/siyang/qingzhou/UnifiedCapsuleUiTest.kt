@@ -31,6 +31,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.Shadows
+import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
 import kotlin.math.min
@@ -331,6 +332,34 @@ class UnifiedCapsuleUiTest {
             .apply { isAccessible = true }.get(GlassPainter) as android.graphics.Paint
         assertTrue("dialog/glass sheet body must be nearly opaque",
             Color.alpha(paint.color) >= 0xF0)
+    }
+
+    @Test
+    fun dialogScrollCapsHeightOnWatchAndPhones() {
+        val activity = createActivity()
+        val scroll = com.siyang.qingzhou.core.design.DialogScroll(activity)
+        scroll.addView(android.widget.TextView(activity).apply {
+            text = "更新说明\n".repeat(60)
+        })
+        scroll.measure(
+            View.MeasureSpec.makeMeasureSpec(dp(activity, 240f), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dp(activity, 1000f), View.MeasureSpec.AT_MOST)
+        )
+        val maxExpected = dp(activity,
+            (com.siyang.qingzhou.core.design.AdaptiveWindow.metricsOf(activity).heightDp - 40f)
+                .coerceAtLeast(180f))
+        assertTrue("dialog content must remain bounded for small screens (${scroll.measuredHeight} > $maxExpected)",
+            scroll.measuredHeight <= maxExpected)
+    }
+
+    @Test
+    fun manifestPinsUpdateHostsToHttps() {
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        val config = File("src/main/res/xml/network_security_config.xml").readText()
+        assertTrue("manifest must declare the network security config",
+            manifest.contains("android:networkSecurityConfig=\"@xml/network_security_config\""))
+        assertTrue("update hosts must forbid cleartext", config.contains("cleartextTrafficPermitted=\"false\""))
+        assertTrue("GitHub release hosts must be pinned", config.contains("github.com"))
     }
 
     private fun contrast(a: Int, b: Int): Double {
