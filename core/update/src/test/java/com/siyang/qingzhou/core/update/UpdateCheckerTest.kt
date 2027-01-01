@@ -180,6 +180,14 @@ class UpdateCheckerTest {
         assertNull(UpdateChecker.parseMirrorJson("not json"))
     }
 
+    @Test
+    fun wrapDigestKeepsEveryCharacterAndAddsLineBreakPoints() {
+        val wrapped = UpdatePolicy.wrapDigest("a".repeat(64))
+        assertEquals(3, wrapped.count { it == '\u200B' })
+        assertEquals(64, wrapped.filter { it != '\u200B' }.length)
+        assertEquals("", UpdatePolicy.wrapDigest(""))
+    }
+
     companion object {
         private const val APK_URL =
             "https://github.com/Si-Yang-ME/qingzhou-browser/releases/download/v1.1/qingzhou-browser-v1.1.apk"

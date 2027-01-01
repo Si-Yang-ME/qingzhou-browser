@@ -32,18 +32,19 @@
         android:paddingEnd="12dp"
         android:paddingBottom="8dp">
 
-        <LinearLayout
+        <com.siyang.qingzhou.core.design.GlassInputBar
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_address_bar"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp">
 
             <ImageView
                 android:layout_width="18dp"
                 android:layout_height="18dp"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
                 android:layout_marginEnd="6dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_search"
@@ -59,12 +60,12 @@
                 android:importantForAutofill="no"
                 android:inputType="text"
                 android:maxLines="1"
-                android:paddingEnd="12dp"
+                android:paddingEnd="14dp"
                 android:singleLine="true"
                 android:textColor="?attr/colorOnSurface"
                 android:textColorHint="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />
-        </LinearLayout>
+        </com.siyang.qingzhou.core.design.GlassInputBar>
 
         <com.siyang.qingzhou.core.design.GlassButton
             android:id="@+id/btn_clear_history"
@@ -79,9 +80,9 @@
         android:id="@+id/tab_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/qz_bar_bg" />
-
-    <View style="@style/Widget.Qingzhou.Separator" />
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:background="@android:color/transparent" />
 
     <FrameLayout
         android:layout_width="match_parent"

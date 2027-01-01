@@ -266,6 +266,7 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         applyAdaptiveProfile()
         setupListeners()
+        syncThemeIcon()
         setupSuggestions()
         initPreferenceSnapshot()
         updateIncognitoUi()
@@ -343,6 +344,7 @@ class MainActivity : AppCompatActivity() {
         UpdateController.resumePending(this, prefs)
         val night = UiUtils.isNightMode(this)
         UiUtils.syncSystemBars(this)
+        syncThemeIcon()
         if (night != appliedNightMode) {
             appliedNightMode = night
             for (tab in tabs) {
@@ -1433,11 +1435,19 @@ class MainActivity : AppCompatActivity() {
         current = null
     }
 
+    private fun syncThemeIcon() {
+        btnTheme?.setImageResource(
+            if (UiUtils.isNightMode(this)) R.drawable.ic_moon else R.drawable.ic_sun
+        )
+        btnTheme?.contentDescription = getString(R.string.action_theme)
+    }
+
     private fun toggleThemeMode() {
         val next = if (UiUtils.isNightMode(this)) 1 else 2
         prefs.setThemeMode(next)
         UiUtils.applyThemeMode(next)
         UiUtils.syncSystemBars(this)
+        syncThemeIcon()
         IosToast.show(this, getString(if (next == 2) R.string.action_theme_dark else R.string.action_theme_light))
     }
 

@@ -356,4 +356,5 @@
     <string name="quick_actions_title">快捷操作</string>
     <string name="quick_close_all_tabs">关闭全部标签</string>
     <string name="quick_downloads">下载管理</string>
+    <string name="update_sha256_label">SHA-256\n%1$s</string>
 </resources>

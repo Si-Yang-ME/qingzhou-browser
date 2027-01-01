@@ -106,6 +106,10 @@ object UpdatePolicy {
         return expected.isEmpty() || actual == expected
     }
 
+    /** Inserts zero-width spaces so an unbroken digest wraps cleanly on narrow screens. */
+    fun wrapDigest(value: String): String =
+        value.chunked(16).joinToString("\u200B")
+
     /** Exponential backoff with a small jitter-free cap for transient HTTP/network failures. */
     fun retryDelayMs(attempt: Int): Long =
         (300L * (1L shl attempt.coerceIn(0, 10))).coerceAtMost(5000L)

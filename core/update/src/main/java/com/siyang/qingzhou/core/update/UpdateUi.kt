@@ -2,13 +2,12 @@
 package com.siyang.qingzhou.core.update
 
 import android.app.Activity
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.siyang.qingzhou.core.data.Prefs
 import com.siyang.qingzhou.core.design.IosToast
 
 /**
  * Shared update check presentation: shows an instant glass feedback window on manual checks,
- * then replaces it with the update offer or a Dynamic Island toast.
+ * then replaces it with a self-drawn Liquid Glass update offer or a Dynamic Island toast.
  */
 object UpdateUi {
 
@@ -44,20 +43,13 @@ object UpdateUi {
         val notes = info.notes.trim().let { if (it.length > 600) it.substring(0, 600) + "…" else it }
             .ifEmpty { info.title.ifEmpty { info.version } }
         val digest = UpdatePolicy.normalizeSha256(info.sha256)
-        val message = buildString {
-            append(activity.getString(R.string.update_found_message, info.displayVersion(), notes))
-            if (digest.isNotEmpty()) {
-                append("\n\nSHA-256: ")
-                append(digest)
-            }
-        }
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(activity.getString(R.string.update_found_title, info.displayVersion()))
-            .setMessage(message)
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.update_download_title) { _, _ ->
-                UpdateController.requestUpdate(activity, info, prefs)
-            }
-            .show()
+        val message = activity.getString(R.string.update_found_message, info.displayVersion(), notes)
+        UpdateOfferDialog(
+            activity,
+            activity.getString(R.string.update_found_title, info.displayVersion()),
+            message,
+            digest,
+            activity.getString(R.string.update_download_title)
+        ) { UpdateController.requestUpdate(activity, info, prefs) }.show()
     }
 }

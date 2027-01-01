@@ -125,7 +125,7 @@ object GlassPainter {
         } else if (tone == GlassTokens.TONE_PROMINENT) {
             ColorUtils.blendARGB(tint, Color.WHITE, 0.10f)
         } else if (tone == GlassTokens.TONE_TINTED || selected) {
-            ColorUtils.blendARGB(tint, if (night) Color.BLACK else Color.WHITE, 0.68f)
+            ColorUtils.blendARGB(tint, if (night) Color.BLACK else Color.WHITE, 0.78f)
         } else {
             if (night) Color.parseColor("#D92C2C2E") else Color.parseColor("#E6F5F7FB")
         }

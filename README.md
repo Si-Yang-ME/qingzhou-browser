@@ -71,6 +71,7 @@
 | 更新下载即刻弹窗 | `UpdateController` 点击更新后 0ms 弹出准备进度窗，SHA-256 解析、缓存复用与完整性校验全部移到后台；下载阶段复用同一窗口并传入已解析校验值，避免重复网络往返；错误提示统一为动态岛胶囊 |
 | 新功能 | 更多菜单新增「网页截图分享」（当前页 PNG 通过 FileProvider 分享）与「下载管理」；长按底部胶囊 TabBar 弹出快捷操作（新建标签、无痕标签、关闭全部标签、下载管理、检查更新、稍后阅读） |
 | 稳定性修复 | 修复检查更新串行超时叠加、重复拉取 `.sha256`、取消下载后准备线程仍可能弹窗、更新安装提示使用系统 Toast 等问题；短超时与 daemon 探测线程避免后台任务堆积 |
+| UI 显示修复 | 底部胶囊与分段控件选中态改为柔和着色玻璃 + 高对比蓝字（浅/深色对比度均 ≥ 4.5）；主题切换按钮随深浅色显示太阳/月亮图标；资料库、标签弹窗与手表资料库遗留标准背景统一为自绘玻璃胶囊；更新详情与失败弹窗改为自绘玻璃窗，SHA-256 分段折行不溢出 |
 
 ### 1.4.0 统一胶囊界面与起始页精修
 
@@ -342,9 +343,9 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 
 | 检查项 | 结果 |
 | --- | --- |
-| `test` | **18 个测试套件、99 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
+| `test` | **18 个测试套件、103 条单元测试全部通过**，0 失败 / 0 错误 / 0 跳过 |
 | `lint` | **0 Error** |
-| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `aded566899a53964353a5e9bb2782f8eaa4f7bafa5d8ea634f5e184b9f214302`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.4.1`（`versionCode 12`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
+| `assembleRelease` | 构建成功，生成 `si-yang-me` 正式签名 APK（SHA-256 `d8627e047c7e038cb3bced14ec9135c3a098fe9f5199277fee0dc8639fc9deba`）；`apksigner verify --verbose` 通过 v2/v3 方案；包名 `com.siyang.qingzhou`，`versionName 1.4.1`（`versionCode 12`），签名证书指纹 `d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44` |
 | 更新链路实测 | 已实测 `latest` API、Releases 列表 API、公开 Atom Feed 与 Release APK 的 HEAD 可达性 |
 
 单元测试覆盖：
@@ -354,7 +355,7 @@ d428c900bed1b7be825850678b2a3943ab9378eb7bca91b77df6994c698bae44
 - `core:common` 额外包含 `DeviceProfileTest`，覆盖手表、方形、超矮横屏、折叠屏、超宽桌面、超大字体与超长屏等极端窗口。
 - `core:update`：`UpdateCheckerTest`、`UpdatePolicyTest`、`ApkSignatureTest`，覆盖 Linux 风格版本比较、草稿/预发布过滤、JSON 数组与 Atom 标签解析、API 限流时的公开资产构造、SHA-256 清单与冲突检测、缓存复用、退避策略、签名指纹与篡改检测。
 - `core:privacy`：`ConsentPolicyTest`，覆盖缺失/过期同意、隐私默认、逐项撤回、第三方 Cookie 授权前置条件与个人数据导出格式。
-- `app`：`UiLayoutRegressionTest` 覆盖 14 套布局在手机/平板/手表 20 次测量中的尺寸、标签列不被开关吞并、绘制冒烟与 GDPR 默认关闭断言；`DarkModeRegressionTest` 覆盖深色色板、edge-to-edge、inset 幂等、深色图标着色与动态岛胶囊；`UnifiedCapsuleUiTest` 覆盖 1.4.0 胶囊导航、起始页一致性与 1.4.1 长按快捷回调；`UpdateCheckerTest` 覆盖 1.4.1 同源镜像 JSON 解析与不可信下载链接拦截。
+- `app`：`UiLayoutRegressionTest` 覆盖 14 套布局在手机/平板/手表 20 次测量中的尺寸、标签列不被开关吞并、绘制冒烟与 GDPR 默认关闭断言；`DarkModeRegressionTest` 覆盖深色色板、edge-to-edge、inset 幂等、深色图标着色与动态岛胶囊；`UnifiedCapsuleUiTest` 覆盖 1.4.0 胶囊导航、起始页一致性、1.4.1 长按快捷回调、选中态对比度与自绘玻璃搜索栏；`UpdateCheckerTest` 覆盖 1.4.1 同源镜像 JSON 解析、不可信下载链接拦截与 SHA-256 折行。
 
 **验证边界**：当前构建环境为无图形界面的 Linux 容器，未连接 Android 真机或模拟器，因此上述结果来自编译、JVM 单元测试、Android Lint 与 `apksigner` 校验，尚未进行真机交互与多设备界面实测。
 

@@ -3,13 +3,18 @@ package com.siyang.qingzhou
 
 import android.app.Activity
 import android.graphics.Canvas
+import android.graphics.Color
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import com.siyang.qingzhou.core.common.HomePage
 import com.siyang.qingzhou.core.common.SearchEngine
 import com.siyang.qingzhou.core.design.GlassCapsuleTabBar
+import com.siyang.qingzhou.core.design.GlassInputBar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -21,6 +26,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.Shadows
 import java.util.concurrent.TimeUnit
+import kotlin.math.max
+import kotlin.math.min
 
 /** 1.4.0: guards the unified capsule navigation and start-page design. */
 @RunWith(RobolectricTestRunner::class)
@@ -133,6 +140,53 @@ class UnifiedCapsuleUiTest {
         assertEquals(2, longPressed)
         assertEquals(-1, selected)
         assertEquals(0, tabs.getSelectedTabPosition())
+    }
+
+    @Test
+    fun capsuleSelectionHasReadableContrastInBothThemes() {
+        val lightBg = ColorUtils.blendARGB(Color.parseColor("#007AFF"), Color.WHITE, 0.78f)
+        val darkBg = ColorUtils.blendARGB(Color.parseColor("#0A84FF"), Color.BLACK, 0.78f)
+        assertTrue("light selected label contrast must be >= 4.5",
+            contrast(GlassCapsuleTabBar.activeColor(false), lightBg) >= 4.5)
+        assertTrue("dark selected label contrast must be >= 4.5",
+            contrast(GlassCapsuleTabBar.activeColor(true), darkBg) >= 4.5)
+    }
+
+    @Test
+    fun libraryAndTabsSheetUseSelfDrawnGlassCapsules() {
+        val activity = createActivity()
+        val w = dp(activity, 360f)
+        val h = dp(activity, 780f)
+        listOf(R.layout.activity_library, R.layout.dialog_tabs).forEach { res ->
+            val root = LayoutInflater.from(activity).inflate(res, null)
+            root.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+            )
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+            root.draw(Canvas())
+            val fields = mutableListOf<GlassInputBar>()
+            fun walk(v: View) {
+                if (v is GlassInputBar) fields.add(v)
+                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            }
+            walk(root)
+            assertTrue("missing glass search field in ${activity.resources.getResourceEntryName(res)}",
+                fields.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun themeIconResourcesExistForBothModes() {
+        val activity = createActivity()
+        assertNotNull(ContextCompat.getDrawable(activity, R.drawable.ic_sun))
+        assertNotNull(ContextCompat.getDrawable(activity, R.drawable.ic_moon))
+    }
+
+    private fun contrast(a: Int, b: Int): Double {
+        val l1 = ColorUtils.calculateLuminance(a)
+        val l2 = ColorUtils.calculateLuminance(b)
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
     }
 
     private fun createActivity(): Activity =

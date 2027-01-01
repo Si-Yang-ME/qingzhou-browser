@@ -121,7 +121,7 @@ class GlassTabBar @JvmOverloads constructor(
         canvas.translate(sx, pad)
         GlassPainter.drawSurface(
             canvas, sw, h - pad * 2f, (h - pad * 2f) / 2f,
-            accent, GlassTokens.TONE_PROMINENT,
+            accent, GlassTokens.TONE_TINTED,
             UiUtils.isNightMode(context), false, selected = true
         )
         canvas.restore()
@@ -134,8 +134,10 @@ class GlassTabBar @JvmOverloads constructor(
             val maxW = segW - pad * 4f
             while (text.length > 1 && labelPaint.measureText(text) > maxW) text = text.dropLast(1)
             val near = 1f - min(1f, kotlin.math.abs(indicator - i))
+            val activeColor = if (UiUtils.isNightMode(context))
+                Color.parseColor("#64B5FF") else Color.parseColor("#0055CC")
             labelPaint.color = androidx.core.graphics.ColorUtils.blendARGB(
-                offColor, Color.WHITE, near
+                offColor, activeColor, near
             )
             labelPaint.textAlign = Paint.Align.CENTER
             canvas.drawText(text, i * segW + segW / 2f, baseline, labelPaint)

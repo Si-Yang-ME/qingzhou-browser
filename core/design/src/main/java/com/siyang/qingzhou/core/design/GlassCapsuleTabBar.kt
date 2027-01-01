@@ -188,7 +188,7 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
         canvas.save()
         canvas.translate(sx, pad)
         GlassPainter.drawSurface(
-            canvas, sw, sh, sh / 2f, accent, GlassTokens.TONE_PROMINENT,
+            canvas, sw, sh, sh / 2f, accent, GlassTokens.TONE_TINTED,
             night, pressedIndex == selected, selected = true
         )
         canvas.restore()
@@ -201,7 +201,7 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
         val top = (h - totalH) / 2f
         val baseline = top + iconSize + gap - fm.ascent
         val offColor = GlassTokens.resolveOnSurfaceVariant(context)
-        val activeColor = if (night) Color.parseColor("#4DA3FF") else accent
+        val activeColor = activeColor(night)
         for (i in tabs.indices) {
             val near = 1f - min(1f, abs(indicator - i))
             val color = androidx.core.graphics.ColorUtils.blendARGB(offColor, activeColor, near)
@@ -232,5 +232,12 @@ class GlassCapsuleTabBar @JvmOverloads constructor(
             val fm = badgePaint.fontMetrics
             canvas.drawText(label, bx, by - (fm.ascent + fm.descent) / 2f, badgePaint)
         }
+    }
+
+    companion object {
+        /** High-contrast foreground for the tinted glass selection pill in both themes. */
+        @JvmStatic
+        fun activeColor(night: Boolean): Int =
+            if (night) Color.parseColor("#64B5FF") else Color.parseColor("#0055CC")
     }
 }

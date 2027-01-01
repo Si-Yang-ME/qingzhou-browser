@@ -4,7 +4,6 @@ package com.siyang.qingzhou.core.update
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.siyang.qingzhou.core.data.Prefs
 import com.siyang.qingzhou.core.design.IosToast
 import java.io.File
@@ -223,14 +222,13 @@ object UpdateController {
                 activity.getString(R.string.update_integrity_failed)
             else -> activity.getString(R.string.update_download_failed)
         }
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.update_download_title)
-            .setMessage(message)
-            .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.action_retry) { _, _ ->
-                requestUpdate(activity, info, prefs)
-            }
-            .show()
+        UpdateOfferDialog(
+            activity,
+            activity.getString(R.string.update_download_title),
+            message,
+            "",
+            activity.getString(R.string.action_retry)
+        ) { requestUpdate(activity, info, prefs) }.show()
     }
 
     private fun bindDialog(activity: Activity, version: String, preparing: Boolean) {
